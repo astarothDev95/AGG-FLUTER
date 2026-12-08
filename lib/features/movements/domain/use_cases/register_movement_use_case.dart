@@ -1,6 +1,7 @@
 import '../entities/movement.dart';
 import '../failures/invalid_movement_exception.dart';
 import '../repositories/movement_repository.dart';
+import '../values/movement_amount_rules.dart';
 
 /// Registra un movimiento aplicando las reglas del dominio.
 class RegisterMovementUseCase {
@@ -14,9 +15,7 @@ class RegisterMovementUseCase {
     required String category,
     DateTime? date,
   }) async {
-    if (!amount.isFinite || amount <= 0) {
-      throw const InvalidMovementException('El monto debe ser mayor a cero.');
-    }
+    MovementAmountRules.requirePositive(amount);
     final normalizedAccount = account.trim();
     if (normalizedAccount.isEmpty) {
       throw const InvalidMovementException('La cuenta es obligatoria.');
