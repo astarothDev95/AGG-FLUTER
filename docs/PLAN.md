@@ -4,7 +4,9 @@ Documento de planificación. Describe la migración de AGG a una aplicación Flu
 con Clean Architecture y MVVM, y separa explícitamente **lo que corresponde a la etapa actual**
 del trabajo **previsto para la etapa siguiente**.
 
-Este documento es un plan: nada de lo aquí descrito se declara implementado ni verificado.
+**Estado general:** la etapa local (fases F1–F3) está **entregada** y verificada con los comandos de la
+sección 9. La etapa de autenticación y datos remotos (fase F4) **no está iniciada**. Cada sección
+indica a qué etapa pertenece lo descrito.
 
 ## 1. Contexto y fuentes
 
@@ -18,9 +20,9 @@ Este documento es un plan: nada de lo aquí descrito se declara implementado ni 
   `ChangeNotifier`, `ApiService` con `dio` (o SDK de Firebase/Supabase), y una rúbrica de
   evaluación. Se usa aquí **solo como contexto de la meta final**; no se copia como si fuera el
   alcance de esta etapa.
-- **Rama de trabajo:** `feature/agg-android`. El repositorio no tiene commits al momento de
-  escribir este plan; el único contenido inicial es este documento, la especificación de la tarea
-  y el DOCX de la cátedra.
+- **Rama de trabajo:** `feature/agg-android`. Commits de la etapa: `9933986` (este plan, T1) y
+  `e8d7646` (app Flutter Android y flujo local de movimientos, T2). El DOCX de la cátedra sigue sin
+  versionar.
 
 No existe en el repositorio el código de la aplicación nativa previa: la "migración" se ejecuta
 como proyecto Flutter nuevo que reemplaza a esa app, no como conversión de fuentes existentes.
@@ -32,24 +34,30 @@ presentación, dominio y datos, con el estado de la interfaz gestionado por View
 (`ChangeNotifier`) entregados por `provider`, y la navegación centralizada en `go_router`.
 
 La meta final (DOCX) es una app con autenticación real y datos servidos por un servicio remoto. La
-etapa actual construye la base arquitectónica y el primer flujo de forma **local**, para no mezclar
-la puesta a punto del esqueleto con la integración remota.
+etapa entregada construyó la base arquitectónica y el primer flujo de forma **local**, para no
+mezclar la puesta a punto del esqueleto con la integración remota.
 
-## 3. Alcance de la etapa actual (lo que se construye ahora)
+## 3. Etapa actual: alcance entregado (local)
 
-Incluido:
+Esta etapa está implementada y verificada (commit `e8d7646`). Lo que entrega:
 
-- Proyecto Flutter con destino Android.
-- Capas de Clean Architecture: `domain` (entidades, contratos de repositorio, casos de uso cuando
-  aporten reglas), `data` (implementación de repositorios, fuente de datos) y `presentation`
-  (pantallas/widgets + ViewModels).
-- MVVM en presentación: `ChangeNotifier` como ViewModel, `provider` para entregar dependencias y
-  refrescar la interfaz; las vistas reciben estado y acciones, no hacen persistencia directa.
-- Navegación con `go_router`.
-- Un flujo funcional: **registrar** un movimiento y **consultar** los movimientos registrados, con
-  cada movimiento asociado a una **cuenta** y una **categoría**.
-- Persistencia **local**, porque los datos remotos están diferidos en esta etapa.
-- Estados de interfaz del flujo: carga, datos, vacío y error de validación.
+- Proyecto Flutter `agg` con destino Android (`android/` presente, `pubspec.yaml` con `go_router`,
+  `provider` y `shared_preferences`).
+- Capas de Clean Architecture: `domain` (entidad `Movement`, contrato `MovementRepository`,
+  `RegisterMovementUseCase`, `GetMovementsUseCase`, `InvalidMovementException`), `data`
+  (`LocalMovementRepository`, `MovementLocalDataSource`, `MovementModel`) y `presentation`
+  (`MovementsViewModel`, `RegisterMovementViewModel`, páginas de consulta y de registro).
+- MVVM en presentación: ViewModels como `ChangeNotifier`, entregados por `provider`
+  (`MultiProvider` en `lib/app.dart`); las vistas leen estado y llaman acciones, no acceden al
+  almacenamiento.
+- Navegación con `go_router`: rutas `/` (consulta) y `/registrar` (registro).
+- Flujo funcional: registrar un movimiento y consultar los movimientos registrados.
+- Modelo del movimiento: **importe** (`double`), **fecha** (`DateTime`), **cuenta** (texto) y
+  **categoría** (texto).
+- Persistencia **local** mediante `shared_preferences`: una lista JSON de movimientos bajo la clave
+  `agg_movements_v1`. Un contenido guardado ilegible produce el mensaje de error
+  «No se pudieron leer los movimientos guardados.»
+- Estados de interfaz del flujo: carga, datos, vacío y error.
 
 Fuera de alcance en esta etapa (no se implementa, no se simula):
 
@@ -63,7 +71,8 @@ Fuera de alcance en esta etapa (no se implementa, no se simula):
 ## 4. Trabajo previsto para la etapa siguiente (según el DOCX)
 
 Se documenta aquí para que la etapa actual no cierre puertas y para no confundirlo con lo ya
-hecho. Ninguno de estos puntos está implementado.
+hecho. **Ninguno de estos puntos está implementado**: no hay autenticación, ni sesión, ni servicio
+remoto, ni llamadas de red en el código entregado.
 
 - **Interfaz y navegación:** pantallas mínimas de registro, inicio de sesión, consulta de las dos
   entidades maestras, y registro y consulta de la entidad transaccional; `go_router` con rutas,
@@ -75,6 +84,8 @@ hecho. Ninguno de estos puntos está implementado.
   ambas; consulta de ambas maestras y registro y consulta de transacciones verificables en el
   servicio remoto; `ApiService` centralizado (con `dio` en la opción REST, con `Future`,
   `async/await`, JSON, encabezados de autenticación y manejo de errores HTTP).
+  En lo entregado, cuenta y categoría son **campos de texto** del movimiento, no entidades
+  maestras consultables: convertirlas en las dos entidades maestras es trabajo de esta fase.
 - **Arquitectura:** repositorio como abstracción sobre `ApiService` o el SDK remoto; el ViewModel
   nunca hace solicitudes remotas por sí mismo, las dependencias se le inyectan por `provider`.
 - **Estado y errores:** estados de carga, datos, vacío y error en cada flujo relevante; aviso de
@@ -85,75 +96,100 @@ hecho. Ninguno de estos puntos está implementado.
 
 ## 5. Transición entre etapas: la persistencia local actual es provisional
 
-La etapa actual guarda los movimientos en el dispositivo porque todavía no existe servicio
-remoto. Esto **no** es la arquitectura final y contradice la restricción del DOCX si se mantuviera
-en la entrega final. Por lo tanto:
+La etapa entregada guarda los movimientos en el dispositivo, en `shared_preferences`, porque
+todavía no existe servicio remoto. Esto **no** es la arquitectura final y contradeciría la
+restricción del DOCX (nada de datos de negocio locales) si se mantuviera en la entrega final. Lo
+que ya está preparado para el cambio:
 
-- La implementación local se concentra detrás del contrato de repositorio de `domain`, de modo que
-  sustituirla por una implementación remota sea un cambio en `data` y en el cableado de
-  dependencias, no en las vistas ni en los ViewModels.
-- La interfaz no anuncia almacenamiento local como funcionalidad (sin textos del tipo "guardado
-  sin conexión" ni "sincronizado").
-- En la etapa siguiente, la implementación local del repositorio se retira o se deja de usar; los
-  datos de negocio pasan a leerse y escribirse contra el servicio remoto.
+- La lectura y escritura local viven solo en `data` (`MovementLocalDataSource` +
+  `LocalMovementRepository`) detrás del contrato `MovementRepository` de `domain`; los ViewModels
+  y las vistas dependen del contrato, no de `shared_preferences`.
+- La interfaz no anuncia almacenamiento local: no hay textos de "guardado sin conexión" ni
+  "sincronizado", y no existe servicio simulado que aparente éxito remoto.
+- Pendiente en la etapa siguiente: retirar `shared_preferences` como almacén de datos de negocio,
+  reemplazar la implementación del repositorio por la remota y dejar `shared_preferences` solo para
+  preferencias no críticas.
 
-## 6. Decisiones pendientes (no las define esta etapa)
+## 6. Decisiones
 
-Estas decisiones no fueron indicadas por el usuario y no se resuelven en este plan; requieren
-definición antes o durante la implementación:
+El usuario no nombró estas decisiones; se listan con su estado real.
 
-1. **Mecanismo de persistencia local** de la etapa actual (por ejemplo: repositorio en memoria,
-   `shared_preferences`, `sqflite`/Drift). Condiciona pruebas y durabilidad entre reinicios, y su
-   descarte en la etapa siguiente.
-2. **Conjunto de campos** de movimiento, cuenta y categoría (importe, moneda, fecha, tipo, nota,
-   identificadores, etc.) y validaciones asociadas.
+Resueltas al entregar la etapa local (vigentes mientras dure esta etapa, revisables en F4):
+
+1. **Persistencia local:** `shared_preferences` con la lista de movimientos serializada como JSON
+   bajo la clave `agg_movements_v1`. Suficiente para el flujo local; **inaceptable** como almacén
+   de datos de negocio en la entrega final según el DOCX (sección 5).
+2. **Campos del movimiento:** importe (`double`), fecha (`DateTime`), cuenta (`String`) y categoría
+   (`String`), con validación de importe/cuenta/categoría en el caso de uso
+   (`InvalidMovementException`).
+
+Siguen abiertas (bloquean parte de F4, no de la etapa entregada):
+
 3. **Proveedor remoto** de la etapa siguiente (REST propio + `dio`, Firebase o Supabase) y su
    modelo de datos.
-4. **Tema y denominación funcional** de AGG en la interfaz: el DOCX permite retomar la app previa o
-   elegir un tema nuevo; no hay fuentes de la app nativa en el repositorio para heredar nombres.
+4. **Entidades maestras:** atributos y relaciones de cuenta y categoría cuando dejen de ser texto
+   plano; operaciones exigidas por el DOCX (consulta de ambas maestras).
+5. **Moneda y datos adicionales** del movimiento (tipo, nota, identificadores) y su validación.
 
-## 7. Organización propuesta del código
+## 7. Organización del código
 
-Estructura por funcionalidades, con las tres capas separadas dentro de cada una:
+Estructura **entregada**, por funcionalidad con las tres capas separadas:
 
 ```
 lib/
-  core/                     # router, tema, utilidades compartidas, inyección de dependencias
+  main.dart                  # arranque: construye SharedPreferences y el repositorio local
+  app.dart                   # MaterialApp.router, MultiProvider (provider), rutas go_router
   features/
-    movimientos/
-      domain/               # entidades Movimiento/Cuenta/Categoria, contratos de repositorio, casos de uso
-      data/                 # implementación del repositorio y su fuente de datos (local en esta etapa)
-      presentation/         # ViewModels (ChangeNotifier) + pantallas y widgets
+    movements/
+      domain/
+        entities/movement.dart
+        failures/invalid_movement_exception.dart
+        repositories/movement_repository.dart
+        use_cases/{register,get}_movements_use_case.dart
+      data/
+        models/movement_model.dart
+        datasources/movement_local_data_source.dart   # shared_preferences + JSON
+        repositories/local_movement_repository.dart
+      presentation/
+        pages/{movements,register_movement}_page.dart
+        view_models/{movements,register_movement}_view_model.dart
 ```
 
-Reglas de dependencia: `presentation` → `domain`; `data` → `domain`; `domain` sin dependencias de
-Flutter ni de `data`. El ViewModel depende de contratos de `domain`, nunca de implementaciones de
-`data` ni del mecanismo de persistencia.
+Reglas de dependencia respetadas: `presentation` → `domain`; `data` → `domain`; `domain` sin
+dependencias de Flutter ni de `data`. Los ViewModels dependen de casos de uso de `domain`; solo
+`main.dart` conoce la implementación concreta del repositorio. F4 añade `data/remote` (ApiService +
+repositorio remoto) sin tocar `presentation`.
 
 ## 8. Fases de trabajo
 
 | Fase | Contenido | Estado |
 | --- | --- | --- |
-| F0 | Especificación de la tarea y este plan de migración | Documento escrito; su contenido no se valida con pruebas automáticas (Especificación S1) |
-| F1 | Esqueleto del proyecto Flutter Android, `go_router`, `provider`, tema y estructura de capas | Previsto |
-| F2 | Flujo local de movimientos: entidades cuenta/categoría/movimiento, registro y consulta, ViewModel y estados | Previsto |
-| F3 | Pruebas del flujo (registro y consulta por la interfaz pública) y verificación base | Previsto |
-| F4 | Etapa siguiente: autenticación real, servicio remoto, sesión protegida y retiro de la persistencia local de negocio | Fuera de esta etapa |
+| F0 | Especificación de la tarea y este plan de migración | **Entregada** — `9933986`; prosa, sin prueba automática (Especificación S1) |
+| F1 | Esqueleto del proyecto Flutter Android, `go_router`, `provider`, tema y estructura de capas | **Entregada** — `e8d7646` |
+| F2 | Flujo local de movimientos: movimiento con cuenta y categoría, registro y consulta, ViewModels y estados | **Entregada** — `e8d7646` (persistencia `shared_preferences`/JSON) |
+| F3 | Pruebas del flujo por la interfaz pública y verificación base | **Entregada** — 18 pruebas; resultados en la sección 9 |
+| F4 | Etapa siguiente: autenticación real, servicio remoto, entidades maestras, sesión protegida y retiro de la persistencia local de negocio | **No iniciada** |
 
-## 9. Verificación prevista
+## 9. Verificación de la etapa local
 
-Los comandos de verificación base de la etapa son, ejecutados desde la raíz del repositorio:
+Comandos ejecutados desde la raíz del repositorio al entregar T2, con su resultado observado:
 
-```
-flutter analyze
-flutter test
-flutter build apk --debug
-```
+| Comando | Resultado observado |
+| --- | --- |
+| `flutter analyze` | Sin hallazgos (análisis limpio). |
+| `flutter test` | 18 pruebas, todas aprobadas. |
+| `flutter build apk --debug` | APK de depuración generado (`build/app/outputs/flutter-apk/app-debug.apk`). |
 
-Estado: **pendientes de ejecución**. Al escribir este plan no existe aún el proyecto Flutter ni su
-código, por lo que no hay resultados que reportar y no se afirma que pasen. Cuando se ejecuten, se
-reportará cada resultado junto con su comando exacto; una prueba o análisis fallido se reporta como
-fallo, no se omite.
+Notas de esa ejecución:
+
+- El build requirió instalar el NDK antes de compilar, con
+  `android --no-metrics sdk install 'ndk/28.2.13676358'`; el build se ejecutó después de esa
+  instalación.
+- **No se ejecutó la app en un dispositivo ni en un emulador**: la comprobación es de análisis,
+  pruebas y compilación, no una prueba manual del flujo en Android.
+
+Estos resultados corresponden a la entrega registrada en `e8d7646`; actualizar este documento no
+los volvió a ejecutar.
 
 ## 10. Riesgos y puntos de atención
 
@@ -163,8 +199,13 @@ fallo, no se omite.
   autenticación, sincronización o datos remotos es un incumplimiento explícito de la solicitud.
 - **Fuga de capas:** si una vista o un ViewModel accede directamente al almacenamiento o al futuro
   `ApiService`, la migración a remoto deja de ser un cambio localizado.
-- **Alcance no definido:** el conjunto de campos y el mecanismo de persistencia (sección 6) siguen
-  abiertos; asumirlos en silencio produce retrabajo en la etapa siguiente.
-- **Entorno de compilación Android:** `flutter build apk --debug` depende del SDK/NDK y del
-  toolchain instalados en la máquina; un fallo de entorno se reportará como tal, con su salida,
-  sin presentarlo como éxito.
+- **`shared_preferences` con datos de negocio:** es la deuda principal de la etapa entregada
+  frente al DOCX. Si F4 no la retira, la entrega final incumple la restricción de "sin datos de
+  negocio locales".
+- **Cuenta y categoría como texto:** hoy no existen como entidades maestras consultables, que es
+  un requisito explícito de la rúbrica; F4 debe introducirlas.
+- **Sin ejecución en dispositivo:** el flujo está cubierto por pruebas y compila, pero no se
+  verificó manualmente en Android (formularios, navegación, teclado, orientación).
+- **Entorno de compilación Android:** el build depende del SDK/NDK instalados. En la entrega se
+  necesitó instalar `ndk/28.2.13676358`; en una máquina distinta puede faltar y el build fallará
+  hasta instalarlo. Un fallo de entorno se reporta como tal, no como éxito.
