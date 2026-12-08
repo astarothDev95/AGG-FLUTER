@@ -5,8 +5,9 @@ con Clean Architecture y MVVM, y separa explícitamente **lo que corresponde a l
 del trabajo **previsto para la etapa siguiente**.
 
 **Estado general:** la etapa local (fases F1–F3) está **entregada** y verificada con los comandos de la
-sección 9. La etapa de autenticación y datos remotos (fase F4) **no está iniciada**. Cada sección
-indica a qué etapa pertenece lo descrito.
+sección 9. La etapa de autenticación y datos remotos (fase F4) **no está iniciada en código**; su
+planificación quedó registrada el 2026-12-07 en `odd/tasks/agg-remote.md` (resumen en la sección
+4.1) con el servicio remoto ya elegido. Cada sección indica a qué etapa pertenece lo descrito.
 
 ## 1. Contexto y fuentes
 
@@ -97,6 +98,27 @@ remoto, ni llamadas de red en el código entregado.
   sincronización diferida para datos de negocio. `shared_preferences` queda limitado a
   preferencias no críticas (por ejemplo el tema visual).
 
+### 4.1 Etapa remota (F4): planificación registrada
+
+La planificación de esta etapa vive en `odd/tasks/agg-remote.md`. Ese documento contiene los
+requisitos de la cátedra citados textualmente (interfaz y navegación con rutas protegidas y
+parámetros, autenticación y sesión, dos entidades maestras y una transaccional, servicio remoto sin
+datos de negocio locales, Clean Architecture y MVVM, estados de interfaz), una tarea por línea con
+su identificador, la especificación que cubre y su ruta de ejecución (`writer`/`verify`), y el
+registro de decisiones. Este plan no duplica ese detalle: lo referencia.
+
+- **Decisión de servicio (2026-12-07, tomada por el usuario):** **Supabase**, con la razón
+  «Supabase (más rápido, sin backend propio)». Cierra la pregunta que quedaba abierta en el punto 3
+  de la sección 6. El SDK oficial de Supabase queda detrás de la abstracción de servicio
+  (`ApiService` equivalente) y del repositorio (secciones 4 y 7); la sesión se restaura desde
+  almacenamiento seguro, nunca desde `shared_preferences`.
+- **Deuda a retirar, no base a extender:** el almacén de datos de negocio en `shared_preferences`
+  (`agg_movements_v1`) ya contradecía la restricción de la cátedra en la etapa entregada y debe
+  **eliminarse** en esta etapa (secciones 5 y 10); no se amplía, no se migra con sincronización
+  diferida y no se convierte en caché sin conexión.
+- **Sin cambios de código todavía:** esta etapa no tiene implementación, ni migraciones SQL en el
+  repositorio, ni cambios de `pubspec`, ni proyecto de Supabase creado.
+
 ## 5. Transición entre etapas: la persistencia local actual es provisional
 
 La etapa entregada guarda los movimientos en el dispositivo, en `shared_preferences`, porque
@@ -112,6 +134,11 @@ que ya está preparado para el cambio:
 - Pendiente en la etapa siguiente: retirar `shared_preferences` como almacén de datos de negocio,
   reemplazar la implementación del repositorio por la remota y dejar `shared_preferences` solo para
   preferencias no críticas.
+
+**Deuda explícita (registrada el 2026-12-07):** el almacén de negocio en `shared_preferences` es
+**deuda a retirar**, no una base sobre la que extender la etapa remota. Ninguna tarea de F4 lo
+reutiliza, lo amplía ni lo convierte en caché o sincronización diferida: su retiro es la tarea T6 de
+`odd/tasks/agg-remote.md` (especificación S7).
 
 ### 5.1 Respaldo y transferencia entre dispositivos
 
@@ -161,10 +188,11 @@ Resueltas al entregar la etapa local (vigentes mientras dure esta etapa, revisab
    (`String`), con validación de importe/cuenta/categoría en el caso de uso
    (`InvalidMovementException`).
 
-Siguen abiertas (bloquean parte de F4, no de la etapa entregada):
+Estado de las decisiones de F4 (ninguna bloquea la etapa entregada):
 
-3. **Proveedor remoto** de la etapa siguiente (REST propio + `dio`, Firebase o Supabase) y su
-   modelo de datos.
+3. **Proveedor remoto:** **resuelto** el 2026-12-07 por el usuario — **Supabase** («más rápido, sin
+   backend propio»). Ya no es una decisión abierta; queda registrada en `odd/tasks/agg-remote.md`
+   (S6) y en la sección 4.1.
 4. **Entidades maestras:** atributos y relaciones de cuenta y categoría cuando dejen de ser texto
    plano; operaciones exigidas por el DOCX (consulta de ambas maestras).
 5. **Moneda y datos adicionales** del movimiento (tipo, nota, identificadores) y su validación.
@@ -206,7 +234,7 @@ repositorio remoto) sin tocar `presentation`.
 | F1 | Esqueleto del proyecto Flutter Android, `go_router`, `provider`, tema y estructura de capas | **Entregada** — `e8d7646` |
 | F2 | Flujo local de movimientos: movimiento con cuenta y categoría, registro y consulta, ViewModels y estados | **Entregada** — `e8d7646` (persistencia `shared_preferences`/JSON) |
 | F3 | Pruebas del flujo por la interfaz pública y verificación base | **Entregada** — 18 pruebas; resultados en la sección 9 |
-| F4 | Etapa siguiente: autenticación real, servicio remoto, entidades maestras, sesión protegida y retiro de la persistencia local de negocio | **No iniciada** |
+| F4 | Etapa siguiente: autenticación real, servicio remoto, entidades maestras, sesión protegida y retiro de la persistencia local de negocio | **No iniciada en código** — planificada el 2026-12-07 en `odd/tasks/agg-remote.md`; servicio elegido: Supabase |
 | F5 | Respaldo: exclusión del almacenamiento de movimientos de la copia en la nube y de la transferencia entre dispositivos | **Entregada** — reglas de respaldo por versión de Android (sección 5.1) y 4 pruebas de política (secciones 9.1) |
 
 ## 9. Verificación de la etapa local
