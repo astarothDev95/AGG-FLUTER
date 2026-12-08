@@ -7,6 +7,14 @@ import '../../domain/use_cases/register_movement_use_case.dart';
 class RegisterMovementViewModel extends ChangeNotifier {
   RegisterMovementViewModel(this._registerMovement);
 
+  static const String _invalidAmountMessage = 'Ingresá un monto válido.';
+  static const String _ambiguousAmountMessage =
+      'Ingresá el monto con hasta dos decimales y sin separador de miles, '
+      'por ejemplo 123,45.';
+
+  /// Monto con hasta dos decimales; admite coma o punto como separador.
+  static final RegExp _amountShape = RegExp(r'^[+-]?\d+([.,]\d{1,2})?$');
+
   final RegisterMovementUseCase _registerMovement;
 
   bool _isSaving = false;
@@ -22,9 +30,12 @@ class RegisterMovementViewModel extends ChangeNotifier {
     required String account,
     required String category,
   }) async {
-    final parsedAmount = double.tryParse(amount.trim().replaceAll(',', '.'));
-    if (parsedAmount == null || !parsedAmount.isFinite) {
-      _errorMessage = 'Ingresá un monto válido.';
+    final rawAmount = amount.trim();
+    final parsedAmount = _parseAmount(rawAmount);
+    if (parsedAmount == null) {
+      _errorMessage = _isAmbiguousAmount(rawAmount)
+          ? _ambiguousAmountMessage
+          : _invalidAmountMessage;
       _notify();
       return false;
     }
@@ -50,6 +61,30 @@ class RegisterMovementViewModel extends ChangeNotifier {
       _isSaving = false;
       _notify();
     }
+  }
+
+  static double? _parseAmount(String value) {
+    if (!_amountShape.hasMatch(value)) {
+      return null;
+    }
+    final parsed = double.tryParse(value.replaceAll(',', '.'));
+    if (parsed == null || !parsed.isFinite) {
+      return null;
+    }
+    return parsed;
+  }
+
+  /// Separa una entrada con forma numérica que no cabe en dos decimales
+  /// (1.500, 0,001, 1.500,50, 1.500.000) de un texto que no es un monto.
+  static bool _isAmbiguousAmount(String value) {
+    if (!RegExp(r'^[+-]?[\d.,]+$').hasMatch(value)) {
+      return false;
+    }
+    if (value.contains(',') && value.contains('.')) {
+      return true;
+    }
+    final fraction = RegExp(r'[.,](\d+)$').firstMatch(value)?.group(1);
+    return fraction != null && fraction.length > 2;
   }
 
   @override

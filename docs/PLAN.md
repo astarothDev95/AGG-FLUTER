@@ -57,6 +57,9 @@ Esta etapa está implementada y verificada (commit `e8d7646`). Lo que entrega:
 - Persistencia **local** mediante `shared_preferences`: una lista JSON de movimientos bajo la clave
   `agg_movements_v1`. Un contenido guardado ilegible produce el mensaje de error
   «No se pudieron leer los movimientos guardados.»
+- **Respaldo del dispositivo:** los movimientos quedan excluidos de la copia de seguridad en la nube
+  y de la transferencia directa entre dispositivos, en todas las versiones de Android que cubre la
+  app (sección 5.1).
 - Estados de interfaz del flujo: carga, datos, vacío y error.
 
 Fuera de alcance en esta etapa (no se implementa, no se simula):
@@ -109,6 +112,41 @@ que ya está preparado para el cambio:
 - Pendiente en la etapa siguiente: retirar `shared_preferences` como almacén de datos de negocio,
   reemplazar la implementación del repositorio por la remota y dejar `shared_preferences` solo para
   preferencias no críticas.
+
+### 5.1 Respaldo y transferencia entre dispositivos
+
+La pantalla de registro promete: «Los movimientos se guardan solo en este dispositivo. La
+sincronización remota llega en la próxima etapa.» Android, por su cuenta, puede copiar los datos
+privados de la app a la nube y transferirlos a otro dispositivo. Si los movimientos viajaran en esas
+copias, la promesa de la pantalla sería falsa.
+
+**Estado anterior a este cambio (comprobado):** el manifiesto no declaraba
+`android:fullBackupContent` ni `android:dataExtractionRules`, y `android:allowBackup` no estaba
+definido, así que Android usaba su valor por defecto (`true`). Con esa configuración el archivo
+`shared_prefs/FlutterSharedPreferences.xml`, que contiene la clave `agg_movements_v1`, entraba en la
+copia en la nube y en la transferencia entre dispositivos.
+
+**Configuración entregada:**
+
+| Versión de Android | Mecanismo | Archivo | Efecto |
+| --- | --- | --- | --- |
+| 11 (API 30) y anteriores | `android:fullBackupContent` | `android/app/src/main/res/xml/backup_rules.xml` | excluye `sharedpref:FlutterSharedPreferences.xml`; en estas versiones la copia en la nube y la transferencia usan el mismo mecanismo |
+| 12 (API 31) y posteriores | `android:dataExtractionRules` | `android/app/src/main/res/xml/data_extraction_rules.xml` | excluye el mismo archivo en `<cloud-backup>` y en `<device-transfer>` |
+
+`android:allowBackup` sigue con su valor por defecto (`true`): no se apaga el respaldo de toda la
+app, se excluye solo el almacenamiento de movimientos.
+
+**Alcance de la exclusión:** la copia de seguridad de Android trabaja por archivo, no por clave, así
+que se excluye el archivo completo de `SharedPreferences` heredadas (`shared_preferences_android`
+lo llama `SHARED_PREFERENCES_NAME = "FlutterSharedPreferences"`; la app usa
+`SharedPreferences.getInstance()` en `main.dart`). Hoy ese archivo solo contiene los movimientos. Si
+más adelante se guardan preferencias no críticas con la misma API, también quedarían fuera del
+respaldo: en ese caso corresponde un archivo aparte o la migración a `SharedPreferencesAsync`
+(DataStore), que obliga a revisar la ruta de la regla.
+
+**Comprobación empaquetada** (sección 9.1): el manifiesto fusionado del APK de depuración declara
+ambos atributos, apuntan a `xml/backup_rules` y `xml/data_extraction_rules`, y ambos recursos viajan
+en el APK con las exclusiones.
 
 ## 6. Decisiones
 
@@ -169,6 +207,7 @@ repositorio remoto) sin tocar `presentation`.
 | F2 | Flujo local de movimientos: movimiento con cuenta y categoría, registro y consulta, ViewModels y estados | **Entregada** — `e8d7646` (persistencia `shared_preferences`/JSON) |
 | F3 | Pruebas del flujo por la interfaz pública y verificación base | **Entregada** — 18 pruebas; resultados en la sección 9 |
 | F4 | Etapa siguiente: autenticación real, servicio remoto, entidades maestras, sesión protegida y retiro de la persistencia local de negocio | **No iniciada** |
+| F5 | Respaldo: exclusión del almacenamiento de movimientos de la copia en la nube y de la transferencia entre dispositivos | **Entregada** — reglas de respaldo por versión de Android (sección 5.1) y 4 pruebas de política (secciones 9.1) |
 
 ## 9. Verificación de la etapa local
 
@@ -185,11 +224,39 @@ Notas de esa ejecución:
 - El build requirió instalar el NDK antes de compilar, con
   `android --no-metrics sdk install 'ndk/28.2.13676358'`; el build se ejecutó después de esa
   instalación.
-- **No se ejecutó la app en un dispositivo ni en un emulador**: la comprobación es de análisis,
-  pruebas y compilación, no una prueba manual del flujo en Android.
+- La verificación de T2 fue de análisis, pruebas y compilación: no incluyó ejecución en dispositivo
+  ni en emulador. La ejecución manual en emulador figura en la sección 9.2.
 
 Estos resultados corresponden a la entrega registrada en `e8d7646`; actualizar este documento no
 los volvió a ejecutar.
+
+### 9.1 Verificación de la configuración de respaldo (F5)
+
+Comandos ejecutados desde la raíz del repositorio al entregar este cambio, con su resultado
+observado:
+
+| Comando | Resultado observado |
+| --- | --- |
+| `flutter test test/android/backup_policy_test.dart` | 4 pruebas de la política de respaldo aprobadas. Antes de implementar (RED): 3 fallaban porque el manifiesto no declaraba los atributos y faltaban los dos archivos de reglas. |
+| `flutter analyze` | Sin hallazgos. |
+| `flutter test` | 25 pruebas, todas aprobadas. |
+| `flutter build apk --debug` | APK de depuración generado (`build/app/outputs/flutter-apk/app-debug.apk`). |
+| `"$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0/aapt2.exe" dump xmltree --file AndroidManifest.xml build/app/outputs/flutter-apk/app-debug.apk` | El manifiesto empaquetado declara `fullBackupContent=@0x7f100000` y `dataExtractionRules=@0x7f100001`. |
+| `"$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0/aapt2.exe" dump resources build/app/outputs/flutter-apk/app-debug.apk` | Los recursos se resuelven a `xml/backup_rules` (0x7f100000) y `xml/data_extraction_rules` (0x7f100001), ambos presentes en el APK. |
+| `"$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0/aapt2.exe" dump xmltree --file res/xml/backup_rules.xml …` y `--file res/xml/data_extraction_rules.xml …` | En el APK, `path="FlutterSharedPreferences.xml"` con `domain="sharedpref"` aparece en `full-backup-content`, en `cloud-backup` y en `device-transfer`. |
+| `grep` sobre `build/app/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml` | Ambos atributos están en el manifiesto fusionado; `android:allowBackup` sigue sin declararse (valor por defecto `true`). |
+
+Las pruebas de `test/android/backup_policy_test.dart` leen los archivos reales de `android/` y
+resuelven el nombre del archivo de preferencias desde el paquete `shared_preferences_android`
+instalado (`.dart_tool/package_config.json`), para que la exclusión apunte al archivo que la app
+escribe de verdad y no a un nombre copiado a mano en el test.
+
+### 9.2 Ejecución en emulador (registrada)
+
+Prueba manual en el emulador `medium_phone`: se registró un movimiento de **123,45** con cuenta
+**Efectivo** y categoría **Comida**; se detuvo la app a la fuerza (`force-stop`) y se volvió a abrir;
+la consulta mostró **exactamente una fila, con los mismos datos**. Es una ejecución previa,
+registrada aquí; actualizar este documento no la repitió.
 
 ## 10. Riesgos y puntos de atención
 
@@ -204,8 +271,15 @@ los volvió a ejecutar.
   negocio locales".
 - **Cuenta y categoría como texto:** hoy no existen como entidades maestras consultables, que es
   un requisito explícito de la rúbrica; F4 debe introducirlas.
-- **Sin ejecución en dispositivo:** el flujo está cubierto por pruebas y compila, pero no se
-  verificó manualmente en Android (formularios, navegación, teclado, orientación).
+- **Sin ejecución en dispositivo:** el flujo está cubierto por pruebas y compila. La única ejecución
+  manual registrada es la del emulador `medium_phone` (sección 9.2), con un movimiento de 123,45;
+  no se repitió en otras versiones de Android ni en un dispositivo físico.
 - **Entorno de compilación Android:** el build depende del SDK/NDK instalados. En la entrega se
   necesitó instalar `ndk/28.2.13676358`; en una máquina distinta puede faltar y el build fallará
   hasta instalarlo. Un fallo de entorno se reporta como tal, no como éxito.
+- **Respaldo verificado de forma estática:** la política se comprueba sobre los archivos del
+  proyecto y sobre el APK empaquetado (manifiesto fusionado y recursos compilados), no ejecutando
+  una copia real en la nube ni una transferencia entre dispositivos. Si se cambia la API de
+  preferencias (por ejemplo a `SharedPreferencesAsync`/DataStore) o se guardan otras preferencias en
+  el mismo archivo, la exclusión deja de cubrir el caso sin que falle el build: la prueba de
+  política es la que lo detecta.

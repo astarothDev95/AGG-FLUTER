@@ -10,6 +10,10 @@ const Key _accountField = Key('movement_account_field');
 const Key _categoryField = Key('movement_category_field');
 const Key _saveButton = Key('save_movement_button');
 
+const String _ambiguousAmountMessage =
+    'Ingresá el monto con hasta dos decimales y sin separador de miles, '
+    'por ejemplo 123,45.';
+
 Future<void> pumpApp(WidgetTester tester) async {
   final preferences = await SharedPreferences.getInstance();
   await tester.pumpWidget(
@@ -95,6 +99,55 @@ void main() {
 
     expect(find.text('Ingresá un monto válido.'), findsOneWidget);
     expect(find.text('Nuevo movimiento'), findsOneWidget);
+  });
+
+  testWidgets(
+      'rechaza un monto ambiguo con separador de miles (1.500) sin registrarlo',
+      (tester) async {
+    await pumpApp(tester);
+    await openForm(tester);
+
+    await fillForm(tester, amount: '1.500');
+    await save(tester);
+
+    expect(find.text(_ambiguousAmountMessage), findsOneWidget);
+    expect(find.text('Nuevo movimiento'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Todavía no registraste movimientos.'), findsOneWidget);
+  });
+
+  testWidgets(
+      'rechaza un monto con más de dos decimales (0,001) sin registrarlo',
+      (tester) async {
+    await pumpApp(tester);
+    await openForm(tester);
+
+    await fillForm(tester, amount: '0,001');
+    await save(tester);
+
+    expect(find.text(_ambiguousAmountMessage), findsOneWidget);
+    expect(find.text('Nuevo movimiento'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Todavía no registraste movimientos.'), findsOneWidget);
+  });
+
+  testWidgets('sigue aceptando un punto como separador decimal (1500.75)',
+      (tester) async {
+    await pumpApp(tester);
+    await openForm(tester);
+
+    await fillForm(tester, amount: '1500.75');
+    await save(tester);
+
+    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.text('Caja de ahorro · Comida'), findsOneWidget);
+    expect(find.text(r'$ 1500.75'), findsOneWidget);
   });
 
   testWidgets('rechaza un monto igual a cero', (tester) async {
