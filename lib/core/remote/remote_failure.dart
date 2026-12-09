@@ -11,6 +11,11 @@ class RemoteFailure implements Exception {
       'No se pudo conectar con el servicio. Revisá tu conexión e intentá de '
       'nuevo.';
 
+  /// Texto para el usuario cuando el servicio rechaza la operación (permisos,
+  /// validación del esquema). Repetirla no cambia el resultado.
+  static const String rejectedMessage =
+      'El servicio rechazó la operación.';
+
   /// Texto que la interfaz muestra al usuario.
   final String message;
 

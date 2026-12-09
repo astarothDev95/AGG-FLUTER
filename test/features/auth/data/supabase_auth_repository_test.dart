@@ -1,0 +1,234 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:agg/core/remote/remote_failure.dart';
+import 'package:agg/features/auth/data/repositories/supabase_auth_repository.dart';
+import 'package:agg/features/auth/domain/entities/auth_session.dart';
+import 'package:agg/features/auth/domain/failures/auth_failure.dart';
+import 'package:agg/features/auth/domain/repositories/auth_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Respuesta del servicio para un inicio de sesión correcto.
+const String _sessionBody = '{"access_token":"access-1",'
+    '"token_type":"bearer","expires_in":3600,"refresh_token":"refresh-1",'
+    '"user":{"id":"u1","app_metadata":{},"user_metadata":{},'
+    '"aud":"authenticated","created_at":"2024-03-15T10:00:00Z",'
+    '"email":"ana@example.com"}}';
+
+/// Cliente Supabase real sobre un transporte falso: ninguna prueba usa la red.
+SupabaseClient _buildClient(MockClient transport) => SupabaseClient(
+      'https://proyecto.supabase.co',
+      'clave-publicable',
+      httpClient: transport,
+      authOptions: const AuthClientOptions(
+        autoRefreshToken: false,
+        pkceAsyncStorage: _InMemoryAsyncStorage(),
+      ),
+    );
+
+/// Doble en memoria del almacenamiento del verificador PKCE del SDK.
+class _InMemoryAsyncStorage extends GotrueAsyncStorage {
+  const _InMemoryAsyncStorage();
+
+  static final Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<String?> getItem({required String key}) async => _values[key];
+
+  @override
+  Future<void> setItem({required String key, required String value}) async {
+    _values[key] = value;
+  }
+
+  @override
+  Future<void> removeItem({required String key}) async {
+    _values.remove(key);
+  }
+}
+
+http.Response _jsonResponse(
+  String body,
+  int statusCode, {
+  required http.Request request,
+}) =>
+    http.Response(
+      body,
+      statusCode,
+      request: request,
+      headers: <String, String>{
+        'content-type': 'application/json',
+        // El servicio real informa la versión de su API y el SDK la usa para
+        // leer el código de error (`code` en lugar de `error_code`).
+        'x-supabase-api-version': '2024-01-01',
+      },
+    );
+
+void main() {
+  test('inicia sesión en el servicio y devuelve la sesión', () async {
+    http.Request? sent;
+    final client = _buildClient(MockClient((request) async {
+      sent = request;
+      return _jsonResponse(_sessionBody, 200, request: request);
+    }));
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    final session = await repository.signIn(
+      email: 'ana@example.com',
+      password: 'secreta',
+    );
+
+    expect(session, const AuthSession(userId: 'u1', email: 'ana@example.com'));
+    expect(sent?.url.path, '/auth/v1/token');
+    expect(sent?.url.queryParameters['grant_type'], 'password');
+    expect(
+      (jsonDecode(sent!.body) as Map<String, Object?>)['email'],
+      'ana@example.com',
+    );
+    expect(await repository.currentSession(), session);
+  });
+
+  test('sin sesión guardada la sesión actual es nula', () async {
+    final client = _buildClient(
+      MockClient((request) async =>
+          _jsonResponse('{}', 200, request: request)),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    expect(await repository.currentSession(), isNull);
+  });
+
+  test('traduce el rechazo de credenciales a un mensaje en español', () async {
+    final client = _buildClient(
+      MockClient(
+        (request) async => _jsonResponse(
+          '{"code":"invalid_credentials","message":"Invalid login credentials"}',
+          400,
+          request: request,
+        ),
+      ),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    await expectLater(
+      repository.signIn(email: 'ana@example.com', password: 'mala'),
+      throwsA(
+        isA<AuthFailure>()
+            .having(
+              (failure) => failure.message,
+              'message',
+              'El correo o la contraseña son incorrectos.',
+            )
+            .having((failure) => failure.canRetry, 'canRetry', isFalse),
+      ),
+    );
+  });
+
+  test('traduce el correo ya registrado al registrar la cuenta', () async {
+    final client = _buildClient(
+      MockClient(
+        (request) async => _jsonResponse(
+          '{"code":"user_already_exists","message":"User already registered"}',
+          422,
+          request: request,
+        ),
+      ),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    await expectLater(
+      repository.signUp(email: 'ana@example.com', password: 'secreta'),
+      throwsA(
+        isA<AuthFailure>().having(
+          (failure) => failure.message,
+          'message',
+          'Ese correo ya está registrado.',
+        ),
+      ),
+    );
+  });
+
+  test('un fallo de red al iniciar sesión es reintentable', () async {
+    final client = _buildClient(
+      MockClient((request) async => throw const SocketException('sin red')),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    await expectLater(
+      repository.signIn(email: 'ana@example.com', password: 'secreta'),
+      throwsA(
+        isA<AuthFailure>()
+            .having(
+              (failure) => failure.message,
+              'message',
+              RemoteFailure.unreachableMessage,
+            )
+            .having((failure) => failure.canRetry, 'canRetry', isTrue),
+      ),
+    );
+  });
+
+  test('el registro sin sesión pide confirmar el correo', () async {
+    final client = _buildClient(
+      MockClient(
+        (request) async => _jsonResponse(
+          '{"id":"u1","email":"ana@example.com","aud":"authenticated",'
+          '"created_at":"2024-03-15T10:00:00Z","app_metadata":{},'
+          '"user_metadata":{}}',
+          200,
+          request: request,
+        ),
+      ),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    final session = await repository.signUp(
+      email: 'ana@example.com',
+      password: 'secreta',
+    );
+
+    expect(session, isNull);
+    expect(await repository.currentSession(), isNull);
+  });
+
+  test('avisa la sesión iniciada y su descarte por el servicio', () async {
+    final client = _buildClient(MockClient((request) async {
+      if (request.url.path == '/auth/v1/logout') {
+        return http.Response('', 204, request: request);
+      }
+      return _jsonResponse(_sessionBody, 200, request: request);
+    }));
+    final AuthRepository repository = SupabaseAuthRepository(client);
+    final events = <AuthSession?>[];
+    final subscription = repository.sessionChanges.listen(events.add);
+
+    await repository.signIn(email: 'ana@example.com', password: 'secreta');
+    await repository.signOut();
+    await subscription.cancel();
+
+    expect(events, <AuthSession?>[
+      const AuthSession(userId: 'u1', email: 'ana@example.com'),
+      null,
+    ]);
+  });
+
+  test('cierra la sesión en el servicio y la descarta localmente', () async {
+    final paths = <String>[];
+    final client = _buildClient(MockClient((request) async {
+      paths.add(request.url.path);
+      if (request.url.path == '/auth/v1/logout') {
+        return http.Response('', 204, request: request);
+      }
+      return _jsonResponse(_sessionBody, 200, request: request);
+    }));
+    final AuthRepository repository = SupabaseAuthRepository(client);
+    await repository.signIn(email: 'ana@example.com', password: 'secreta');
+
+    await repository.signOut();
+
+    expect(paths, <String>['/auth/v1/token', '/auth/v1/logout']);
+    expect(await repository.currentSession(), isNull);
+  });
+}
