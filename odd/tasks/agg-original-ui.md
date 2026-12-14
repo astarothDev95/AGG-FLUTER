@@ -16,8 +16,8 @@ S2 — Correction without behavior change
 ## Tasks
 
 - T1 | S1, S2 | route: writer | status: done | commit: db2aae1 — adopt the original Android AGG identity in shared theme/assets and access screens (restore, sign in, sign up), keeping their behavior and states unchanged.
-- T2 | S1, S2 | route: writer | status: done | commit: pending — apply the same identity to home/navigation and movements screens (list, register), keeping routes, guard and flow behavior unchanged.
-- T3 | S1, S2 | route: writer | status: pending | commit: pending — verify visual alignment with the original Android AGG app and add/keep tests proving behavior is preserved; run the project's verification commands.
+- T2 | S1, S2 | route: writer | status: done | commit: 7f23c06 — apply the same identity to home/navigation and movements screens (list, register), keeping routes, guard and flow behavior unchanged.
+- T3 | S1, S2 | route: writer | status: done | commit: pending — verify visual alignment with the original Android AGG app and add/keep tests proving behavior is preserved; run the project's verification commands.
 
 ## Log
 
@@ -28,3 +28,5 @@ L2 — human correction (verbatim): «corrige pues»
 L3 — bootstrap: created only `odd/tasks/agg-original-ui.md`; documentation only, read back instead of RED/GREEN, no commit.
 
 L4 — T1 registrado: commit `db2aae1`. T2 portado a la identidad original (cabecera de marca, tarjeta verde con visibilidad, métricas y gráfico por categoría con datos reales, estado vacío honesto, barra inferior con alta central, filas con insignia y formulario estilizado); `flutter analyze` sin issues y `flutter test` con 123 pruebas en verde; commit pendiente del padre.
+
+L5 — T2 registrado: commit `7f23c06`. T3 evidencia: la versión anterior (`7f23c06`) restauraba el inicio autenticado tras iniciar sesión; la captura real del emulador mostró el defecto de contraste «Movimientos por categoría» en blanco sobre fondo casi blanco, causado por los estilos sobrescritos del tema sin color explícito (la tipografía localizada no hereda `DefaultTextStyle`); se fijó `onSurface` en esos estilos preservando el texto contrastante de la tarjeta verde (`onPrimary`) y el modo oscuro, y se ocultó el banner DEBUG en ambas ramas de `MaterialApp`. Pruebas nuevas en `test/ui/agg_contrast_banner_test.dart` y `test/ui/agg_theme_text_resolution_test.dart` (RED antes del arreglo, GREEN después); `flutter analyze` sin issues y `flutter test` con 128 pruebas en verde. Sin datos privados en la evidencia. Commit pendiente del padre.

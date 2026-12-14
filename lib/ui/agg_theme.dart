@@ -208,31 +208,36 @@ abstract final class AggTheme {
 
     final textTheme = base.textTheme.copyWith(
       // Montos grandes (tarjeta de balance, totales de presupuesto).
-      displaySmall: const TextStyle(
+      displaySmall: TextStyle(
+        color: scheme.onSurface,
         fontWeight: FontWeight.w700,
         fontSize: 34,
         height: 40 / 34,
         letterSpacing: 0,
       ),
-      headlineSmall: const TextStyle(
+      headlineSmall: TextStyle(
+        color: scheme.onSurface,
         fontWeight: FontWeight.w600,
         fontSize: 22,
         height: 28 / 22,
         letterSpacing: 0,
       ),
-      titleMedium: const TextStyle(
+      titleMedium: TextStyle(
+        color: scheme.onSurface,
         fontWeight: FontWeight.w600,
         fontSize: 16,
         height: 24 / 16,
         letterSpacing: 0.15,
       ),
-      bodyLarge: const TextStyle(
+      bodyLarge: TextStyle(
+        color: scheme.onSurface,
         fontWeight: FontWeight.w400,
         fontSize: 16,
         height: 24 / 16,
         letterSpacing: 0.5,
       ),
-      labelSmall: const TextStyle(
+      labelSmall: TextStyle(
+        color: scheme.onSurface,
         fontWeight: FontWeight.w500,
         fontSize: 11,
         height: 16 / 11,

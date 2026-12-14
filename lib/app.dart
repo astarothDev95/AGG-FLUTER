@@ -179,6 +179,7 @@ class _AggAppState extends State<AggApp> {
       ],
       child: MaterialApp.router(
         title: 'AGG',
+        debugShowCheckedModeBanner: false,
         theme: AggTheme.light(),
         darkTheme: AggTheme.dark(),
         themeMode: ThemeMode.system,
@@ -200,6 +201,7 @@ class AggConfigurationErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AGG',
+      debugShowCheckedModeBanner: false,
       theme: AggTheme.light(),
       darkTheme: AggTheme.dark(),
       themeMode: ThemeMode.system,
