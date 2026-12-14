@@ -1,0 +1,139 @@
+# AGG Flutter — parity with the original Android app under the course rubric
+
+Objective: track the work that makes the Flutter Android app functionally equivalent to the original Android app in `../AGG` (Jetpack Compose) while meeting the course rubric already recorded in `odd/tasks/agg-remote.md` (S1–S8, T1–T10) and the visual identity in `odd/tasks/agg-original-ui.md` (S1–S2, T1–T3). Branch: `feature/agg-android`.
+Status: planning only. Documentation only; every task is `commit: pending`. Original facts were verified read-only against `../AGG/app/src/main/java/com/agg/app/` and `../AGG/app/src/main/res/values/`; rubric context in `docs/PLAN.md` sections 3–6 and `supabase/schema.sql`.
+
+## Specs
+
+S1 — Original design identity (human words)
+> «ya ingrese pero que es ese diseño horrible no seguiste el diseño de la app original»
+- Acceptance: the visual identity requirement is the one already recorded in `odd/tasks/agg-original-ui.md` S1; no new requirement is added here.
+- Check: as in `odd/tasks/agg-original-ui.md` (already exercised in its T1–T3); the remaining parity screens are checked in T12.
+
+S2 — Compare against the old app on the human's phone (human words)
+> «si la veo se parece mucho pero no está igual lo compare con la antigua que tengo en mi telefono puedes validar?»
+- Acceptance: the Flutter app is validated against the original app the human has on their phone, not by visual similarity alone.
+- Check: side-by-side comparison on the physical phone, recorded in T12; every difference is either fixed or recorded as an explicit rubric adaptation (S13–S17).
+
+S3 — Functional equivalence and rubric compliance (human words)
+> «La aplicacion debe ser equivalente en funcionalidad y cumplir con los requisitos de la rúbrica»
+- Acceptance: the functional areas S6–S12 match the original, while the rubric requirements recorded in `odd/tasks/agg-remote.md` S1–S8 remain satisfied.
+- Check: T12 rubric walkthrough plus the test suite recorded there and in `odd/tasks/agg-remote.md` T10.
+
+S4 — Equivalent to the old app, adapted to the rubric (human words)
+> «lo mismo debe ser equivalente a la vieja funcionalmente hablando adaptando a lo indicado en la rúbrica»
+- Acceptance: functional equivalence is kept wherever the rubric does not dictate otherwise; adaptations are limited to S13–S17 and each is recorded with its rationale.
+- Check: T12 walkthrough; read back of S13–S17 against the second-stage document inputs.
+
+S5 — Name for the greeting (human decision)
+- Human decision: for the greeting «Hola, Danny» (original template `Hola, %1$s 👋`), the human chose «Pedir nombre al registrarse».
+- Verified original behaviour (correction to the handoff note): the original has no accounts and derives the greeting name from the OS profile user name (API 33+), else the owner part of the device name after ` de `/` of `, else «Usuario»; it does not ask for a name.
+- Acceptance: sign-up asks for a name, stores it in Supabase user metadata and Home greets with it; fallback stays «Usuario» when metadata is absent.
+- Check: test proving sign-up writes the name to user metadata and Home renders `Hola, <name> 👋`; read back against S6.
+
+S6 — Home parity (a)
+- Verified original facts: header with AGG mark and greeting; balance card «Balance actual» = all-time income minus expenses («Ingresos menos gastos acumulados»); month metrics «Ingresos» and «Gastos»; «Gastos por categoría» card whose donut draws every expense category of the current month and whose legend lists the top 4 by month expense with rounded percentage share of the month expense total (empty state «Aún no hay gastos este mes»); hide-amounts toggle on the balance card masks every dashboard amount with «••••»; «Resumen del mes» comparison rule (correction for precision): previous-month expenses missing or zero → «Sin gastos del mes anterior para comparar.», else `percent = round((previous − current) / previous × 100)`, `0` → «Has gastado lo mismo que el mes anterior.», `> 0` → «Has gastado %1$d%% menos que el mes anterior.», `< 0` → «Has gastado %1$d%% más que el mes anterior.».
+- Acceptance: same figures, labels, comparison rule, mask/toggle and greeting source per S5.
+- Check: pure-domain and widget tests with doubles for balance, month totals, top-4 legend, comparison branches and toggle; manual comparison in T12.
+
+S7 — Transaction form parity (b)
+- Verified original facts: pills «Ingreso» / «Gasto» (switching type drops a selected category of the other type); category filtered by the current type, with quick tiles = top 4 by usage count where catch-all defaults (`CategoryIcon.OTHER`) sort last and ties keep incoming order, plus a «Nueva categoría» tile opening a dialog with name, 14 icons (`CategoryIcon`: FOOD, TRANSPORT, ENTERTAINMENT, SERVICES, SHOPPING, HEALTH, EDUCATION, HOME, PETS, TRAVEL, SALARY, WALLET, GIFT, OTHER) and 6 colours (`categoryColors`); amount rules: plain positive decimal with `,` or `.` separator and at most 2 decimals, no thousands separator, no rounding, rejects zero/negative/more than 2 decimals/non-numeric/overflow with «Ingresá un monto mayor que cero con hasta dos decimales.»; category must exist and match the transaction type («Seleccioná una categoría del tipo de transacción elegido.»); date picker defaulting to today; optional description trimmed to null when blank; editing existing transaction under «Editar transacción».
+- Acceptance: same rules, labels and dialogs, with categories and the S14 account selector coming from Supabase; creating a category stores it remotely and selects it.
+- Check: form tests with doubles for amount parsing, type/category coupling, quick-tile ordering, 14-icon/6-colour dialog, date and optional description; manual comparison in T12.
+
+S8 — History parity (c)
+- Verified original facts: pills «Todos» / «Ingresos» / «Egresos»; date range with start-after-end rejected («La fecha inicial no puede ser posterior a la final.»); category filter and «Limpiar filtros»; month grouping descending (`LLLL yyyy`) and rows sorted by date descending; row shows badge, description or category name, date («Hoy, d MMM» for today), signed coloured amount, menu «Editar» / «Eliminar»; delete hides the row immediately and shows the snackbar «Transacción oculta. Se eliminará al cerrar este aviso.» with «Deshacer»; undo cancels without writing, closing the snackbar commits the delete, and a failed delete reports «No se pudo eliminar la transacción. Volvé a intentarlo.».
+- Acceptance: same filters, grouping, edit navigation and deferred delete/undo behaviour, executed against the remote service.
+- Check: tests with doubles for filters, grouping, edit, deferred delete/undo and remote failure; manual comparison in T12.
+
+S9 — Budgets and savings goal (d)
+- Verified original facts: «Presupuesto» tab with one general monthly limit («Presupuesto mensual») and one monthly limit per expense category («Por categoría», «Añadir límite»); only expense categories accepted; limit must be positive («Introduce un importe válido mayor que cero.»); per limit shows «Gastado» (current-month expenses), «Disponible» (limit minus spent) and a progress bar; empty state «Aún no hay límites por categoría. Añade un límite para empezar.»; savings goal card «Meta de ahorro» with «Configurar»/«Editar», name and target > 0, and progress = max(0, all-time income − all-time expenses) / target capped to 1, complete when saved ≥ target (the original use case uses all-time totals, not the “since createdAt” wording of its model comment).
+- Acceptance: same limits, spent/available/progress calculations and labels, with budgets and goal stored in Supabase.
+- Check: pure-domain tests (T2) for limits, spent/available/progress and savings goal; UI tests with doubles; manual comparison in T12.
+
+S10 — Budget alerts and Android notification (e)
+- Verified original facts: alerts are evaluated when saving an expense transaction (never income) for the transaction's month against the general and matching category budgets with limit > 0; thresholds 80% and 100% fire only on crossing (before < threshold and projected ≥ threshold), reporting at most the highest newly crossed threshold per budget using exact integer math; after a successful save, Android posts notification(s) on channel «Alertas de presupuesto», title «Presupuesto», message «Se alcanzó el %1$d%% del presupuesto de %2$s.»; on Android 13+ it checks/requests `POST_NOTIFICATIONS` and respects disabled notifications; notification failures never change a saved transaction; the form also shows the in-app notice «Se cruzó un umbral de presupuesto. Revisa tu progreso.» or «El gasto se guardó, pero no se pudo comprobar el presupuesto.».
+- Original defect (confirmed): the message's second argument is `alert.month.toString()` (e.g. `2026-12`), so the month is printed where a budget name belongs; Open points — do not copy.
+- Acceptance: same thresholds/crossing semantics and in-app notice; Android local notification with the new dependency and `POST_NOTIFICATIONS`; message must not print the month as a budget name.
+- Check: pure-domain tests for 80%/100% crossings including edit deltas and no re-alert when already reached; coordinator tests with a port double; notification check on emulator and phone in T12.
+
+S11 — Más parity (f)
+- Verified original facts: original «Más» menu has three entries — «Resumen mensual» (month navigation with previous/next where next stops at the current month, comparison against the previous month with «Sin datos del mes anterior» when absent, same insight rule as Home, expenses by category), «Categorías» (expense/income tabs, create category, predefined not deletable «Las categorías predefinidas no se pueden eliminar.», in-use not deletable «No se puede eliminar: tiene transacciones registradas.») and «Acerca de AGG» dialog (purpose, version, team) — and no sign out.
+- Correction to the handoff note: the original has no sign out and no accounts/«Cuentas»; sign out is a rubric addition from `odd/tasks/agg-remote.md` S2 and «Cuentas» is adaptation S14.
+- Acceptance: Resumen mensual, Categorías and Acerca de match the original; sign out (rubric) and Cuentas management (S14) work and clear/restore session correctly.
+- Check: tests with doubles for month navigation, comparison, category deletion rules, about dialog, sign out and Cuentas; manual comparison in T12.
+
+S12 — Navigation (g)
+- Verified original facts: four tabs «Inicio», «Historial», «Presupuesto», «Más» (icon + label), with an elevated circular `+` button centred above the bar, icon only (contentDescription «Nueva transacción», no label under it), opening the transaction form; form and sub-screens are secondary routes, not tabs.
+- Acceptance: same four tabs, order, labels and centre add button; protected routes per `odd/tasks/agg-remote.md` S1–S2.
+- Check: widget tests for tab labels, add button and navigation; manual comparison in T12.
+
+S13 — Data lives in Supabase only (rubric adaptation h)
+- Acceptance: all business data (categories, accounts, movements, budgets, savings goal) is read and written in Supabase; no offline business data, local database, cache or deferred sync; `shared_preferences` holds no business data; the local movement store (`agg_movements_v1`, `MovementLocalDataSource`, `LocalMovementRepository` wiring) is removed; no simulated remote success. Aligned with `odd/tasks/agg-remote.md` S4, S7 and T6.
+- Check: T11 removal with `grep`/test evidence as in `odd/tasks/agg-remote.md` S7, plus T12 verification that data persists across restarts and re-sign-in.
+
+S14 — Two master entities: categories and accounts (explicit adaptation decision, i)
+- Recorded decision: the original has NO accounts (single-user local Room database, no auth, no sign-out). The rubric (`odd/tasks/agg-remote.md` S3; assignment section 3) requires at least two master entities and one transactional entity related to both. Categories and accounts are the two master entities and movements are the transactional entity related to both (already decided in `odd/tasks/agg-remote.md` S3). Consequences of the adaptation: the transaction form gains an account selector (the original had none) and «Más» gains a «Cuentas» management screen (create/list; the original had none). This adaptation must be recorded in the second-stage document.
+- Acceptance: categories and accounts are queryable remote master entities; a movement references one account and one category, both owned by the signed-in user; form selector and «Más > Cuentas» work; original behaviour is otherwise unchanged.
+- Check: repository tests with doubles for both master queries and the movement relations; T12 rubric walkthrough demonstrates both master queries.
+
+S15 — Money representation: `numeric(12,2)` in Supabase (j)
+- Recorded adaptation: the original Room entities store integer cents (`amountCents`); Supabase stores `numeric(12,2)` (as already stated in `supabase/schema.sql`).
+- Acceptance: money columns are `numeric(12,2)` with `check (amount > 0)`; the app exchanges amounts as exact decimal text with two decimals, never as binary floats; domain calculations, comparisons and 80%/100% thresholds use exact arithmetic.
+- Check: unit tests for parsing/formatting and exact threshold math; read back of the migration script in T1.
+
+S16 — Loading/data/empty/error states with retry (k)
+- Acceptance: every remote flow (auth, Home, transaction form, history, budget/savings, monthly summary, categories, accounts) shows loading, data, empty and error states; network failures show a message with a retry action; no ViewModel performs remote calls itself (aligned with `odd/tasks/agg-remote.md` S4, S5, T7).
+- Check: one state test per flow with doubles covering loading, data, empty, error and retry.
+
+S17 — Tests with doubles (l)
+- Acceptance: ViewModels, use cases and repositories are tested with doubles (for example `mocktail`/fakes), never against a live Supabase project; tests cover the rules named in S6–S12 (amount rules, quick-tile ordering, delete/undo, budget thresholds, greeting, navigation, states) and preserve the touched existing behaviour.
+- Check: `flutter analyze` and `flutter test` per `odd/tasks/agg-remote.md` T10, with evidence recorded in T12.
+
+## Tasks
+
+Each task owns a disjoint surface: T1 SQL only; T2 domain use cases only; T3 data layer only; T4 auth/sign-up + greeting; T5 composition root, shell and Home; T6 form; T7 history; T8 Más; T9 Presupuesto; T10 alerts/notifications; T11 local-store removal and backup rules; T12 verification and document inputs.
+
+- T1 | S13, S14, S15 | route: writer then verify | status: pending | commit: pending — write ONE consolidated, idempotent Supabase migration script for the human to run once in the SQL Editor: `categories` gain `type`, `icon_key`, `colour`, `is_default` plus per-user seeding of the 13 defaults from `DefaultCategories.kt` (9 expense + 4 income) and a backfill for the existing user; `movements` gain `type` and `description`; add `budgets` and `savings_goals` tables; RLS select/insert/update/delete scoped to `auth.uid()` for every table; addresses Risks 1 and 2.
+- T2 | S6, S9, S10, S11 | route: writer | status: pending | commit: pending — pure domain use cases (no Flutter, no network) for money, summary, budget and alert calculations with tests: exact arithmetic, Home balance/month totals/comparison, monthly summary, budget spent/available/progress, savings goal progress, 80%/100% crossing.
+- T3 | S7, S8, S9, S13, S14 | route: writer | status: pending | commit: pending — remote repositories and client extensions for typed categories (type, icon, colour, default), accounts, movements with update/delete/type/description, budgets and savings goal.
+- T4 | S5, S6 | route: writer | status: pending | commit: pending — collect a name at sign-up, store it in Supabase user metadata, and use it for the Home greeting with fallback «Usuario».
+- T5 | S6, S12, S16 | route: writer | status: pending | commit: pending — rewire the composition root from the local `shared_preferences` store to the remote repositories, add the four-tab shell (Inicio/Historial/Presupuesto/Más) with the elevated centre add button without a label, and reach Home parity (balance, month metrics, donut/top-4 legend, «Resumen del mes», hide-amounts toggle, states).
+- T6 | S7, S14, S15 | route: writer | status: pending | commit: pending — transaction form parity: Ingreso/Gasto pills, amount rules, typed category selector and usage-ordered quick tiles (top 4) plus «Nueva categoría» (name, 14 icons, 6 colours), account selector (S14), date, optional description and edit mode.
+- T7 | S8 | route: writer | status: pending | commit: pending — history parity: Todos/Ingresos/Egresos pills, date range, category filter, clear filters, month grouping, edit, delete with undo snackbar, remote delete and states.
+- T8 | S11, S14 | route: writer | status: pending | commit: pending — Más parity: Resumen mensual with month navigation and comparison, Categorías management (predefined and in-use not deletable), Cuentas management (S14), Acerca de and sign out (`odd/tasks/agg-remote.md` S2).
+- T9 | S9 | route: writer | status: pending | commit: pending — Presupuesto tab: general and per-expense-category monthly limits with spent/available/progress, and the savings goal card/editor.
+- T10 | S10 | route: writer | status: pending | commit: pending — budget alerts at 80% and 100% after an expense save with in-app notice and Android local notifications (adds a dependency and the `POST_NOTIFICATIONS` permission; Risk item 5; do not copy the month-as-budget-name message).
+- T11 | S13 | route: writer | status: pending | commit: pending — remove the local `shared_preferences` business store (`agg_movements_v1`, `MovementLocalDataSource`, `LocalMovementRepository` and its `main.dart` wiring) and revisit the backup exclusion once no business data remains (links `odd/tasks/agg-remote.md` T6/S7).
+- T12 | S2, S3, S4, S16, S17 | route: verify | status: pending | commit: pending — verify on the emulator and on the physical phone (side-by-side with the original), run the rubric walkthrough, and gather the second-stage document inputs (`odd/tasks/agg-remote.md` T9/T10; Open points).
+
+## Risks
+
+1. Schema drift: `supabase/schema.sql` is reference only and the live project is changed by hand; the app could query missing columns or tables before the migration is applied — T1's single consolidated idempotent script (plus a verification query) closes this.
+2. Pre-existing remote data/user: rows and the existing user predate the new columns and per-user default categories; the migration must add columns safely and backfill without losing data — T1.
+3. Local business store still mounted until T11 (`agg_movements_v1`): risk of two sources of truth or shipping local-only data; the backup exclusion must be revisited once business data leaves preferences — T5, T11 (`odd/tasks/agg-remote.md` S7).
+4. Destructive operations: deleting categories, accounts or movements must respect default/in-use rules and RLS scope; inconsistent failures could leave orphans or hidden data — T3, T7, T8.
+5. Android notifications: T10 adds a plugin dependency (Android build/manifest setup plus `POST_NOTIFICATIONS` on Android 13+) and runtime permission handling; notification failures must never alter a confirmed save — T10.
+6. Rubric-only features (sign out, Cuentas) are absent from the original and must not be presented as original behaviour; the adaptation must be documented — S11, S14, T8.
+7. Unexplained black screenshot of the new app after inactivity on the physical phone: cause not known; investigate separately and verify in T12 (Open points).
+8. Money boundary: original stores integer cents while Supabase stores `numeric(12,2)`; conversions must stay exact across parsing, writes and threshold math — T2, T3, T6.
+
+## Open points
+
+- Original budget notification passes the month as the budget name: `AndroidBudgetNotificationPort.kt` formats «Se alcanzó el %1$d%% del presupuesto de %2$s.» with `alert.month.toString()` (e.g. `2026-12`). Likely unintended; do not copy (T10).
+- Mixed voseo/tuteo in the original strings: voseo examples «Ingresá», «Seleccioná», «Volvé»; tuteo examples «Selecciona una categoría», «Intenta de nuevo», «Introduce un nombre», «Escribe un nombre», «Configura una meta», «Añade un límite». Decision: use voseo in the Flutter app.
+- Unexplained black screenshot of the new app after inactivity on the physical phone: investigate separately and cover in T12.
+
+## Log
+
+L1 — human words (verbatim): «ya ingrese pero que es ese diseño horrible no seguiste el diseño de la app original»
+
+L2 — human words (verbatim): «si la veo se parece mucho pero no está igual lo compare con la antigua que tengo en mi telefono puedes validar?»
+
+L3 — human words (verbatim): «La aplicacion debe ser equivalente en funcionalidad y cumplir con los requisitos de la rúbrica»
+
+L4 — human words (verbatim): «lo mismo debe ser equivalente a la vieja funcionalmente hablando adaptando a lo indicado en la rúbrica»
+
+L5 — human answers to the three questions, as recorded: (1) equivalence — yes, the Flutter app must be functionally equivalent to the old Android app and validated against the old app on the human's phone (L2–L4); (2) rubric adaptation — adapt where the rubric requires something the original does not have (two master entities → categories and accounts, Supabase-only data, `numeric(12,2)`), recording each adaptation explicitly; (3) name at sign-up — for the «Hola, Danny» greeting, the human chose «Pedir nombre al registrarse».
+
+L6 — bootstrap: created only `odd/tasks/agg-parity.md`; verified the original's facts read-only against `../AGG/` and corrected the handoff where it differed (greeting source, donut vs. top-4 legend, sign out/Cuentas absent from the original, all-time savings progress, notification month-as-name). Documentation only, read back instead of RED/GREEN, no commit.
