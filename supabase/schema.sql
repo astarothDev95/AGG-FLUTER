@@ -6,14 +6,22 @@
 -- Trazabilidad: `odd/tasks/agg-remote.md` (T1, S3, S6) y `docs/PLAN.md` secciones 4
 -- y 6.
 --
--- Este archivo es el esquema de referencia del proyecto de Supabase. No se ejecutó
--- contra ningún proyecto: no hay proyecto creado, ni credenciales, ni conexión en
--- esta etapa. Se aplica a mano en el editor SQL de Supabase cuando exista proyecto.
+-- FORMA FINAL: este archivo es la referencia base del proyecto de Supabase
+-- (accounts, categories, movements). La forma final del esquema —columnas nuevas
+-- de categories y movements, tablas budgets y savings_goals, siembra de las 13
+-- categorías por defecto por usuario, políticas RLS de select/insert/update/delete
+-- y verificación— se define en la migración idempotente
+-- `supabase/migrations/20261214_parity.sql`, que es la referencia de la forma final
+-- y se aplica sobre estas tablas ya creadas. Este archivo no duplica la migración.
+--
+-- No se ejecutó contra ningún proyecto: no hay proyecto creado, ni credenciales, ni
+-- conexión en esta etapa. Se aplica a mano en el editor SQL de Supabase cuando
+-- exista proyecto; luego se ejecuta la migración de paridad una vez.
 --
 -- Alcance deliberado: sólo las columnas que S3 y `docs/PLAN.md` justifican, más
 -- `created_at` y el dueño de cada fila. Las columnas y operaciones que la
 -- especificación deja abiertas se listan como comentarios `PENDIENTE` al final de
--- cada tabla, no se inventan aquí.
+-- cada tabla; la migración de paridad las resuelve para la forma final.
 --
 -- Todo dueño se compara contra `auth.uid()`, el identificador del usuario del JWT
 -- de Supabase: la sesión se restaura desde almacenamiento seguro (S2) y el cliente
