@@ -18,6 +18,7 @@ import 'features/movements/domain/use_cases/register_movement_use_case.dart';
 import 'features/movements/presentation/pages/movements_page.dart';
 import 'features/movements/presentation/pages/register_movement_page.dart';
 import 'features/movements/presentation/view_models/movements_view_model.dart';
+import 'ui/agg_theme.dart';
 
 /// Raíz de la app: inyecta dependencias y define el ruteo.
 class AggApp extends StatefulWidget {
@@ -178,7 +179,9 @@ class _AggAppState extends State<AggApp> {
       ],
       child: MaterialApp.router(
         title: 'AGG',
-        theme: ThemeData(useMaterial3: true),
+        theme: AggTheme.light(),
+        darkTheme: AggTheme.dark(),
+        themeMode: ThemeMode.system,
         routerConfig: _router,
       ),
     );
@@ -197,7 +200,9 @@ class AggConfigurationErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AGG',
-      theme: ThemeData(useMaterial3: true),
+      theme: AggTheme.light(),
+      darkTheme: AggTheme.dark(),
+      themeMode: ThemeMode.system,
       home: Scaffold(
         appBar: AppBar(title: const Text('AGG')),
         body: Center(

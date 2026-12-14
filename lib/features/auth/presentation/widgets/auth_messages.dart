@@ -13,15 +13,29 @@ class AuthMessages extends StatelessWidget {
     final error = viewModel.errorMessage;
     final info = viewModel.infoMessage;
 
+    if (error == null && info == null && !viewModel.canRetry) {
+      return const SizedBox.shrink();
+    }
+
+    final scheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (error != null)
-          Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          _AuthBanner(
+            message: error,
+            icon: Icons.error_outline,
+            background: scheme.errorContainer,
+            foreground: scheme.onErrorContainer,
           ),
-        if (info != null) Text(info),
+        if (error != null && info != null) const SizedBox(height: 8),
+        if (info != null)
+          _AuthBanner(
+            message: info,
+            icon: Icons.info_outline,
+            background: scheme.primaryContainer,
+            foreground: scheme.onPrimaryContainer,
+          ),
         if (viewModel.canRetry)
           Align(
             alignment: Alignment.centerLeft,
@@ -32,6 +46,42 @@ class AuthMessages extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _AuthBanner extends StatelessWidget {
+  const _AuthBanner({
+    required this.message,
+    required this.icon,
+    required this.background,
+    required this.foreground,
+  });
+
+  final String message;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          color: foreground,
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: foreground),
+          const SizedBox(width: 8),
+          Expanded(child: Text(message, style: textStyle)),
+        ],
+      ),
     );
   }
 }
