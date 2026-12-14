@@ -15,11 +15,13 @@ class SignUpPage extends StatefulWidget {
 }
 
 class _SignUpPageState extends State<SignUpPage> {
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
   @override
   void dispose() {
+    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -36,6 +38,16 @@ class _SignUpPageState extends State<SignUpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            TextField(
+              key: const Key('sign_up_name_field'),
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Nombre',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+            ),
+            const SizedBox(height: 14),
             TextField(
               key: const Key('sign_up_email_field'),
               controller: _emailController,
@@ -70,6 +82,7 @@ class _SignUpPageState extends State<SignUpPage> {
                   : () => viewModel.signUp(
                         email: _emailController.text,
                         password: _passwordController.text,
+                        name: _nameController.text,
                       ),
               child: viewModel.isLoading
                   ? const SizedBox(

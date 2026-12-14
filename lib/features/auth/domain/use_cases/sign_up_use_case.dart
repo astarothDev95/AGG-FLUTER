@@ -11,9 +11,11 @@ class SignUpUseCase {
   Future<AuthSession?> call({
     required String email,
     required String password,
+    required String name,
   }) async =>
       _repository.signUp(
         email: AuthCredentialsRules.requireEmail(email),
         password: AuthCredentialsRules.requirePassword(password),
+        name: AuthCredentialsRules.requireDisplayName(name),
       );
 }

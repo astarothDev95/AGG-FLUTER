@@ -18,6 +18,7 @@ abstract interface class AuthRepository {
   Future<AuthSession?> signUp({
     required String email,
     required String password,
+    required String name,
   });
 
   /// Inicia sesión y devuelve la sesión.

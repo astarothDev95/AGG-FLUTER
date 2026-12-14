@@ -34,6 +34,7 @@ class FakeAuthRepository implements AuthRepository {
 
   final List<String> emails = <String>[];
   final List<String> passwords = <String>[];
+  final List<String> names = <String>[];
   int signInCalls = 0;
   int signUpCalls = 0;
   int signOutCalls = 0;
@@ -93,10 +94,12 @@ class FakeAuthRepository implements AuthRepository {
   Future<AuthSession?> signUp({
     required String email,
     required String password,
+    required String name,
   }) async {
     signUpCalls++;
     emails.add(email);
     passwords.add(password);
+    names.add(name);
     if (signUpResponses.isEmpty) {
       return null;
     }

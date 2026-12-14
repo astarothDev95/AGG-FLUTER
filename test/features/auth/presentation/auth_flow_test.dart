@@ -1,5 +1,6 @@
 import 'package:agg/app.dart';
 import 'package:agg/core/remote/remote_failure.dart';
+import 'package:agg/features/auth/domain/entities/auth_session.dart';
 import 'package:agg/features/auth/domain/failures/auth_failure.dart';
 import 'package:agg/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,7 @@ const Key _signInEmailField = Key('sign_in_email_field');
 const Key _signInPasswordField = Key('sign_in_password_field');
 const Key _signInButton = Key('sign_in_button');
 const Key _goToSignUpButton = Key('go_to_sign_up_button');
+const Key _signUpNameField = Key('sign_up_name_field');
 const Key _signUpEmailField = Key('sign_up_email_field');
 const Key _signUpPasswordField = Key('sign_up_password_field');
 const Key _signUpButton = Key('sign_up_button');
@@ -126,6 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Registro'), findsOneWidget);
 
+    await tester.enterText(find.byKey(_signUpNameField), 'Danny');
     await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
     await tester.enterText(find.byKey(_signUpPasswordField), 'secreta');
     await tester.tap(find.byKey(_signUpButton));
@@ -133,6 +136,105 @@ void main() {
 
     expect(find.text('Inicio'), findsOneWidget);
     expect(auth.signUpCalls, 1);
+    expect(auth.names, <String>['Danny']);
+  });
+
+  testWidgets('el registro pide el nombre y saluda con el nombre recortado',
+      (tester) async {
+    final auth = FakeAuthRepository()
+      ..signUpResponses.add(
+        const AuthSession(
+          userId: 'u1',
+          email: 'ana@example.com',
+          displayName: 'Danny',
+        ),
+      );
+    await pumpApp(tester, auth);
+
+    await tester.tap(find.byKey(_goToSignUpButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Nombre'), findsOneWidget);
+    expect(find.byKey(_signUpNameField), findsOneWidget);
+
+    await tester.enterText(find.byKey(_signUpNameField), '  Danny  ');
+    await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
+    await tester.enterText(find.byKey(_signUpPasswordField), 'secreta');
+    await tester.tap(find.byKey(_signUpButton));
+    await tester.pumpAndSettle();
+
+    expect(auth.names, <String>['Danny']);
+    expect(find.text('Hola, Danny 👋'), findsOneWidget);
+    expect(find.textContaining('ana@example.com'), findsNothing);
+  });
+
+  testWidgets('rechaza un nombre vacío antes de registrar', (tester) async {
+    final auth = FakeAuthRepository();
+    await pumpApp(tester, auth);
+
+    await tester.tap(find.byKey(_goToSignUpButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_signUpNameField), '   ');
+    await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
+    await tester.enterText(find.byKey(_signUpPasswordField), 'secreta');
+    await tester.tap(find.byKey(_signUpButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ingresá tu nombre.'), findsOneWidget);
+    expect(auth.names, isEmpty);
+    expect(auth.signUpCalls, 0);
+  });
+
+  testWidgets('rechaza un nombre demasiado largo antes de registrar',
+      (tester) async {
+    final auth = FakeAuthRepository();
+    await pumpApp(tester, auth);
+
+    await tester.tap(find.byKey(_goToSignUpButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_signUpNameField), 'a' * 61);
+    await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
+    await tester.enterText(find.byKey(_signUpPasswordField), 'secreta');
+    await tester.tap(find.byKey(_signUpButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('El nombre no puede superar los 60 caracteres.'),
+      findsOneWidget,
+    );
+    expect(auth.names, isEmpty);
+    expect(auth.signUpCalls, 0);
+  });
+
+  testWidgets('acepta un nombre con acentos y emoji', (tester) async {
+    final auth = FakeAuthRepository()
+      ..signUpResponses.add(
+        const AuthSession(
+          userId: 'u1',
+          email: 'ana@example.com',
+          displayName: 'Ana María 😀',
+        ),
+      );
+    await pumpApp(tester, auth);
+
+    await tester.tap(find.byKey(_goToSignUpButton));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_signUpNameField), '  Ana María 😀 ');
+    await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
+    await tester.enterText(find.byKey(_signUpPasswordField), 'secreta');
+    await tester.tap(find.byKey(_signUpButton));
+    await tester.pumpAndSettle();
+
+    expect(auth.names, <String>['Ana María 😀']);
+    expect(find.text('Hola, Ana María 😀 👋'), findsOneWidget);
+  });
+
+  testWidgets('una sesión restaurada sin nombre saluda Usuario',
+      (tester) async {
+    final auth = FakeAuthRepository(session: testSession);
+    await pumpApp(tester, auth);
+
+    expect(find.text('Hola, Usuario 👋'), findsOneWidget);
+    expect(find.textContaining('ana@example.com'), findsNothing);
   });
 
   testWidgets('avisa cuando el registro queda pendiente de confirmación',
@@ -141,6 +243,7 @@ void main() {
 
     await tester.tap(find.byKey(_goToSignUpButton));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_signUpNameField), 'Danny');
     await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
     await tester.enterText(find.byKey(_signUpPasswordField), 'secreta');
     await tester.tap(find.byKey(_signUpButton));
@@ -161,6 +264,7 @@ void main() {
 
     await tester.tap(find.byKey(_goToSignUpButton));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(_signUpNameField), 'Danny');
     await tester.enterText(find.byKey(_signUpEmailField), 'ana@example.com');
     await tester.enterText(find.byKey(_signUpPasswordField), '123');
     await tester.tap(find.byKey(_signUpButton));
@@ -193,7 +297,7 @@ void main() {
     await pumpApp(tester, auth);
 
     expect(find.text('Inicio'), findsOneWidget);
-    expect(find.text('Sesión iniciada como ana@example.com'), findsOneWidget);
+    expect(find.text('Hola, Usuario 👋'), findsOneWidget);
 
     await tester.tap(find.byKey(_signOutButton));
     await tester.pumpAndSettle();

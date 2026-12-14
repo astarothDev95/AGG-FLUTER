@@ -99,10 +99,15 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AuthSession?> signUp({
     required String email,
     required String password,
+    required String name,
   }) async {
     final AuthResponse response;
     try {
-      response = await _client.auth.signUp(email: email, password: password);
+      response = await _client.auth.signUp(
+        email: email,
+        password: password,
+        data: <String, Object?>{'display_name': name.trim()},
+      );
     } on AuthException catch (error) {
       throw _failure(error);
     } catch (_) {
@@ -125,10 +130,14 @@ class SupabaseAuthRepository implements AuthRepository {
     }
   }
 
-  static AuthSession _toSession(Session session) => AuthSession(
-        userId: session.user.id,
-        email: session.user.email,
-      );
+  static AuthSession _toSession(Session session) {
+    final rawName = session.user.userMetadata?['display_name'];
+    return AuthSession(
+      userId: session.user.id,
+      email: session.user.email,
+      displayName: rawName is String ? rawName : null,
+    );
+  }
 
   /// Traduce el error del SDK al mensaje en español y a si se puede reintentar.
   static AuthFailure _failure(AuthException error) {

@@ -227,10 +227,15 @@ void main() {
       await tester.tap(find.byKey(const Key('go_to_sign_up_button')));
       await tester.pumpAndSettle();
       expect(find.text('Registro'), findsOneWidget);
+      expect(find.byKey(const Key('sign_up_name_field')), findsOneWidget);
       expect(find.byKey(const Key('sign_up_email_field')), findsOneWidget);
       expect(find.byKey(const Key('sign_up_password_field')), findsOneWidget);
       expect(find.text('Al menos 6 caracteres'), findsOneWidget);
 
+      await tester.ensureVisible(
+        find.byKey(const Key('go_to_sign_in_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('go_to_sign_in_button')));
       await tester.pumpAndSettle();
       expect(find.text('Iniciar sesión'), findsOneWidget);

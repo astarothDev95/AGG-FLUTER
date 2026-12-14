@@ -95,10 +95,7 @@ void main() {
 
       expect(find.bySemanticsLabel('Logotipo AGG'), findsOneWidget);
       expect(find.text('AGG'), findsOneWidget);
-      expect(
-        find.text('Sesión iniciada como ana@example.com'),
-        findsOneWidget,
-      );
+      expect(find.text('Hola, Usuario 👋'), findsOneWidget);
       expect(find.byKey(const Key('sign_out_button')), findsOneWidget);
       expect(find.byKey(const Key('open_movements_button')), findsOneWidget);
 

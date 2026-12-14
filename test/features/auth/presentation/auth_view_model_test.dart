@@ -140,6 +140,7 @@ void main() {
     final pending = viewModel.signUp(
       email: 'ana@example.com',
       password: 'secreta',
+      name: 'Danny',
     );
     expect(viewModel.isLoading, isTrue);
     await pending;
@@ -147,11 +148,16 @@ void main() {
     expect(viewModel.status, AuthStatus.signedIn);
     expect(viewModel.session, testSession);
     expect(viewModel.errorMessage, isNull);
+    expect(repository.names, <String>['Danny']);
   });
 
   test('el registro con confirmación pendiente avisa y no inicia sesión',
       () async {
-    await viewModel.signUp(email: 'ana@example.com', password: 'secreta');
+    await viewModel.signUp(
+      email: 'ana@example.com',
+      password: 'secreta',
+      name: 'Danny',
+    );
 
     expect(viewModel.status, AuthStatus.signedOut);
     expect(viewModel.session, isNull);
@@ -168,7 +174,11 @@ void main() {
       const AuthFailure('Ese correo ya está registrado.'),
     );
 
-    await viewModel.signUp(email: 'ana@example.com', password: 'secreta');
+    await viewModel.signUp(
+      email: 'ana@example.com',
+      password: 'secreta',
+      name: 'Danny',
+    );
 
     expect(viewModel.status, AuthStatus.signedOut);
     expect(viewModel.errorMessage, 'Ese correo ya está registrado.');

@@ -115,11 +115,19 @@ class AuthViewModel extends ChangeNotifier {
         fallbackMessage: unexpectedErrorMessage,
       );
 
-  /// Registra la cuenta con [email] y [password].
-  Future<void> signUp({required String email, required String password}) =>
+  /// Registra la cuenta con [email], [password] y [name].
+  Future<void> signUp({
+    required String email,
+    required String password,
+    required String name,
+  }) =>
       _run(
         () async {
-          final session = await _signUp(email: email, password: password);
+          final session = await _signUp(
+            email: email,
+            password: password,
+            name: name,
+          );
           if (session == null) {
             _session = null;
             _status = AuthStatus.signedOut;

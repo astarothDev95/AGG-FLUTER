@@ -59,6 +59,7 @@ String _jwtWithExpiration(int exp) {
 String _sessionPayload({
   required String accessToken,
   required String? refreshToken,
+  Map<String, Object?> userMetadata = const <String, Object?>{},
 }) =>
     jsonEncode(<String, Object?>{
       'access_token': accessToken,
@@ -68,7 +69,7 @@ String _sessionPayload({
       'user': <String, Object?>{
         'id': 'u1',
         'app_metadata': <String, Object?>{},
-        'user_metadata': <String, Object?>{},
+        'user_metadata': userMetadata,
         'aud': 'authenticated',
         'created_at': '2024-03-15T10:00:00Z',
         'email': 'ana@example.com',
@@ -126,6 +127,7 @@ void main() {
     );
 
     expect(session, const AuthSession(userId: 'u1', email: 'ana@example.com'));
+    expect(session.displayName, 'Usuario');
     expect(sent?.url.path, '/auth/v1/token');
     expect(sent?.url.queryParameters['grant_type'], 'password');
     expect(
@@ -184,7 +186,11 @@ void main() {
     final AuthRepository repository = SupabaseAuthRepository(client);
 
     await expectLater(
-      repository.signUp(email: 'ana@example.com', password: 'secreta'),
+      repository.signUp(
+        email: 'ana@example.com',
+        password: 'secreta',
+        name: 'Danny',
+      ),
       throwsA(
         isA<AuthFailure>().having(
           (failure) => failure.message,
@@ -193,6 +199,77 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('el registro guarda el nombre recortado en los metadatos', () async {
+    http.Request? sent;
+    final client = _buildClient(MockClient((request) async {
+      sent = request;
+      return _jsonResponse(
+        '{"id":"u1","email":"ana@example.com","aud":"authenticated",'
+        '"created_at":"2024-03-15T10:00:00Z","app_metadata":{},'
+        '"user_metadata":{"display_name":"Danny"}}',
+        200,
+        request: request,
+      );
+    }));
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    await repository.signUp(
+      email: 'ana@example.com',
+      password: 'secreta',
+      name: '  Danny  ',
+    );
+
+    expect(sent?.url.path, '/auth/v1/signup');
+    final body = jsonDecode(sent!.body) as Map<String, Object?>;
+    expect(body['data'], <String, Object?>{'display_name': 'Danny'});
+  });
+
+  test('expone el nombre de los metadatos al iniciar sesión', () async {
+    final client = _buildClient(
+      MockClient(
+        (request) async => _jsonResponse(
+          _sessionBody.replaceFirst(
+            '"user_metadata":{}',
+            '"user_metadata":{"display_name":"Danny"}',
+          ),
+          200,
+          request: request,
+        ),
+      ),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    final session = await repository.signIn(
+      email: 'ana@example.com',
+      password: 'secreta',
+    );
+
+    expect(session.displayName, 'Danny');
+  });
+
+  test('usa Usuario si el nombre en los metadatos está en blanco', () async {
+    final client = _buildClient(
+      MockClient(
+        (request) async => _jsonResponse(
+          _sessionBody.replaceFirst(
+            '"user_metadata":{}',
+            '"user_metadata":{"display_name":"   "}',
+          ),
+          200,
+          request: request,
+        ),
+      ),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    final session = await repository.signIn(
+      email: 'ana@example.com',
+      password: 'secreta',
+    );
+
+    expect(session.displayName, 'Usuario');
   });
 
   test('un fallo de red al iniciar sesión es reintentable', () async {
@@ -232,6 +309,7 @@ void main() {
     final session = await repository.signUp(
       email: 'ana@example.com',
       password: 'secreta',
+      name: 'Danny',
     );
 
     expect(session, isNull);
@@ -275,6 +353,27 @@ void main() {
 
     expect(paths, <String>['/auth/v1/token', '/auth/v1/logout']);
     expect(await repository.currentSession(), isNull);
+  });
+
+  test('la sesión restaurada expone el nombre de los metadatos', () async {
+    final client = _buildClient(
+      MockClient((request) async => _jsonResponse('{}', 500, request: request)),
+    );
+    await client.auth.setInitialSession(
+      _sessionPayload(
+        accessToken: _jwtWithExpiration(
+          DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
+              1000,
+        ),
+        refreshToken: 'refresh-1',
+        userMetadata: <String, Object?>{'display_name': 'Danny'},
+      ),
+    );
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    final session = await repository.currentSession();
+
+    expect(session?.displayName, 'Danny');
   });
 
   test('renueva una sesión guardada vencida antes de considerarla vigente',

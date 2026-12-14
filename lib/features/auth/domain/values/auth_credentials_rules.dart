@@ -5,6 +5,9 @@ class AuthCredentialsRules {
   /// Longitud mínima de una contraseña nueva; es la que exige el servicio.
   static const int minPasswordLength = 6;
 
+  /// Longitud máxima del nombre que se pide al registrarse.
+  static const int maxDisplayNameLength = 60;
+
   /// Correo con texto antes y después de una arroba y un punto en el dominio.
   static final RegExp _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
@@ -20,6 +23,20 @@ class AuthCredentialsRules {
       );
     }
     return email;
+  }
+
+  /// Devuelve el nombre normalizado o lanza si falta o es demasiado largo.
+  static String requireDisplayName(String value) {
+    final name = value.trim();
+    if (name.isEmpty) {
+      throw const InvalidAuthInputException('Ingresá tu nombre.');
+    }
+    if (name.length > maxDisplayNameLength) {
+      throw const InvalidAuthInputException(
+        'El nombre no puede superar los 60 caracteres.',
+      );
+    }
+    return name;
   }
 
   /// Devuelve la contraseña tal como se escribió (los espacios son parte de

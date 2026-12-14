@@ -9,6 +9,7 @@ import '../../../../ui/agg_category_style.dart';
 import '../../../../ui/agg_mark.dart';
 import '../../../movements/domain/entities/movement.dart';
 import '../../../movements/presentation/view_models/movements_view_model.dart';
+import '../../domain/entities/auth_session.dart';
 import '../view_models/auth_view_model.dart';
 import '../widgets/auth_messages.dart';
 
@@ -35,7 +36,7 @@ class _AuthHomePageState extends State<AuthHomePage> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     final movementsViewModel = context.watch<MovementsViewModel>();
-    final email = auth.session?.email;
+    final displayName = auth.session?.displayName ?? AuthSession.fallbackDisplayName;
 
     return Scaffold(
       body: SafeArea(
@@ -46,7 +47,7 @@ class _AuthHomePageState extends State<AuthHomePage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _HomeHeader(
-                email: email,
+                displayName: displayName,
                 showProgress: auth.isLoading,
                 onSignOut: auth.signOut,
               ),
@@ -89,12 +90,12 @@ class _AuthHomePageState extends State<AuthHomePage> {
 
 class _HomeHeader extends StatelessWidget {
   const _HomeHeader({
-    required this.email,
+    required this.displayName,
     required this.showProgress,
     required this.onSignOut,
   });
 
-  final String? email;
+  final String displayName;
   final bool showProgress;
   final VoidCallback onSignOut;
 
@@ -119,9 +120,7 @@ class _HomeHeader extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                email == null
-                    ? 'Sesión iniciada.'
-                    : 'Sesión iniciada como $email',
+                'Hola, $displayName 👋',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
