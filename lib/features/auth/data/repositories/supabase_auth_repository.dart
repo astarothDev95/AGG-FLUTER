@@ -33,7 +33,11 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Stream<AuthSession?> get sessionChanges =>
-      _client.auth.onAuthStateChange.map((state) {
+      _client.auth.onAuthStateChange
+          // La sesión inicial puede ser una guardada todavía sin confirmar; la
+          // restauración la valida con `currentSession()`.
+          .where((state) => state.event != AuthChangeEvent.initialSession)
+          .map((state) {
         // Cada evento informa la sesión vigente: la nueva, la renovada o nula
         // cuando el servicio la descartó (token de refresco vencido o revocado).
         final session = state.session;
@@ -42,11 +46,30 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<AuthSession?> currentSession() async {
-    // El SDK recupera la sesión desde el almacenamiento seguro al inicializarse
-    // y la descarta cuando el token de refresco ya no sirve, así que acá solo se
-    // lee el estado vigente; no hace falta una llamada de red.
-    final session = _client.auth.currentSession;
-    return session == null ? null : _toSession(session);
+    final Session? session;
+    try {
+      // Confirma la sesión guardada: si el token de acceso venció, el SDK lo
+      // renueva antes de devolverla. Un refresco rechazado descarta la sesión;
+      // un fallo de red la conserva para poder reintentar.
+      session = await _client.auth.getSession();
+    } on AuthRetryableFetchException {
+      throw const AuthFailure(RemoteFailure.unreachableMessage, canRetry: true);
+    } on AuthException {
+      return null;
+    } catch (_) {
+      throw const AuthFailure(RemoteFailure.unreachableMessage, canRetry: true);
+    }
+    if (session == null) {
+      return null;
+    }
+    final expiresAt = session.expiresAt;
+    if (expiresAt != null &&
+        !DateTime.fromMillisecondsSinceEpoch(expiresAt * 1000)
+            .isAfter(DateTime.now())) {
+      // Una sesión vencida sin token de refresco posible no es válida.
+      return null;
+    }
+    return _toSession(session);
   }
 
   @override

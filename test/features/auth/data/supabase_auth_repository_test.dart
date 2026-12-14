@@ -49,6 +49,51 @@ class _InMemoryAsyncStorage extends GotrueAsyncStorage {
   }
 }
 
+/// JWT mínimo con el `exp` indicado: el SDK lee el vencimiento de ahí.
+String _jwtWithExpiration(int exp) {
+  final header = base64Url.encode(utf8.encode('{"alg":"none","typ":"JWT"}'));
+  final payload = base64Url.encode(utf8.encode('{"exp":$exp,"sub":"u1"}'));
+  return '$header.$payload.firma';
+}
+
+String _sessionPayload({
+  required String accessToken,
+  required String? refreshToken,
+}) =>
+    jsonEncode(<String, Object?>{
+      'access_token': accessToken,
+      'token_type': 'bearer',
+      'expires_in': 3600,
+      'refresh_token': refreshToken,
+      'user': <String, Object?>{
+        'id': 'u1',
+        'app_metadata': <String, Object?>{},
+        'user_metadata': <String, Object?>{},
+        'aud': 'authenticated',
+        'created_at': '2024-03-15T10:00:00Z',
+        'email': 'ana@example.com',
+      },
+    });
+
+String _expiredStoredSession({String? refreshToken = 'refresh-vencido'}) =>
+    _sessionPayload(
+      accessToken: _jwtWithExpiration(
+        DateTime.now()
+                .subtract(const Duration(hours: 1))
+                .millisecondsSinceEpoch ~/
+            1000,
+      ),
+      refreshToken: refreshToken,
+    );
+
+String _validRefreshedSession() => _sessionPayload(
+      accessToken: _jwtWithExpiration(
+        DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch ~/
+            1000,
+      ),
+      refreshToken: 'refresh-nuevo',
+    );
+
 http.Response _jsonResponse(
   String body,
   int statusCode, {
@@ -229,6 +274,73 @@ void main() {
     await repository.signOut();
 
     expect(paths, <String>['/auth/v1/token', '/auth/v1/logout']);
+    expect(await repository.currentSession(), isNull);
+  });
+
+  test('renueva una sesión guardada vencida antes de considerarla vigente',
+      () async {
+    http.Request? refreshRequest;
+    final client = _buildClient(MockClient((request) async {
+      if (request.url.path == '/auth/v1/token' &&
+          request.url.queryParameters['grant_type'] == 'refresh_token') {
+        refreshRequest = request;
+        return _jsonResponse(
+          _validRefreshedSession(),
+          200,
+          request: request,
+        );
+      }
+      return _jsonResponse('{}', 500, request: request);
+    }));
+    await client.auth.setInitialSession(_expiredStoredSession());
+    expect(client.auth.currentSession?.isExpired, isTrue);
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    final session = await repository.currentSession();
+
+    expect(session, const AuthSession(userId: 'u1', email: 'ana@example.com'));
+    expect(refreshRequest, isNotNull);
+    expect(
+      (jsonDecode(refreshRequest!.body) as Map<String, Object?>)[
+          'refresh_token'],
+      'refresh-vencido',
+    );
+    expect(client.auth.currentSession?.isExpired, isFalse);
+  });
+
+  test('si el refresco de la sesión vencida es rechazado no hay sesión',
+      () async {
+    var refreshCalls = 0;
+    final client = _buildClient(MockClient((request) async {
+      if (request.url.path == '/auth/v1/token' &&
+          request.url.queryParameters['grant_type'] == 'refresh_token') {
+        refreshCalls++;
+        return _jsonResponse(
+          '{"code":"invalid_grant","message":"Invalid Refresh Token"}',
+          400,
+          request: request,
+        );
+      }
+      return _jsonResponse('{}', 500, request: request);
+    }));
+    await client.auth.setInitialSession(_expiredStoredSession());
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
+    expect(await repository.currentSession(), isNull);
+    expect(refreshCalls, 1);
+  });
+
+  test('una sesión vencida sin token de refresco no se considera vigente',
+      () async {
+    final client = _buildClient(
+      MockClient((request) async => _jsonResponse('{}', 500, request: request)),
+    );
+    await client.auth.setInitialSession(
+      _expiredStoredSession(refreshToken: null),
+    );
+    expect(client.auth.currentSession?.isExpired, isTrue);
+    final AuthRepository repository = SupabaseAuthRepository(client);
+
     expect(await repository.currentSession(), isNull);
   });
 }

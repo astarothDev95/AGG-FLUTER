@@ -8,6 +8,7 @@ import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/auth/domain/use_cases/sign_in_use_case.dart';
 import 'features/auth/domain/use_cases/sign_up_use_case.dart';
 import 'features/auth/presentation/pages/auth_home_page.dart';
+import 'features/auth/presentation/pages/auth_restore_page.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/auth/presentation/pages/sign_up_page.dart';
 import 'features/auth/presentation/view_models/auth_view_model.dart';
@@ -48,6 +49,9 @@ class _AggAppState extends State<AggApp> {
     '/registro',
   };
 
+  /// Ruta de espera mientras se confirma la sesión guardada.
+  static const String _restoringLocation = '/cargando';
+
   late final AuthViewModel? _authViewModel = _buildAuthViewModel();
   late final GoRouter _router = _buildRouter();
 
@@ -78,6 +82,10 @@ class _AggAppState extends State<AggApp> {
         ),
         if (auth != null) ...[
           GoRoute(
+            path: _restoringLocation,
+            builder: (context, state) => const AuthRestorePage(),
+          ),
+          GoRoute(
             path: '/ingresar',
             builder: (context, state) => const SignInPage(),
           ),
@@ -104,12 +112,30 @@ class _AggAppState extends State<AggApp> {
   /// autenticación; con sesión, las pantallas de autenticación devuelven al
   /// usuario a la ruta que había pedido (S1, S2).
   static String? _redirect(AuthViewModel auth, GoRouterState state) {
+    final location = state.matchedLocation;
+    final isPublic = _publicLocations.contains(location);
+    final isRestoringLocation = location == _restoringLocation;
+
     if (auth.isRestoring) {
-      // Todavía se está leyendo la sesión guardada: no se decide.
-      return null;
+      // Todavía no se confirmó la sesión guardada: una ruta protegida espera
+      // sin construirse y conserva el destino pedido.
+      if (isRestoringLocation || isPublic) {
+        return null;
+      }
+      final requested = Uri.encodeQueryComponent(state.uri.toString());
+      return '$_restoringLocation?desde=$requested';
     }
 
-    final isPublic = _publicLocations.contains(state.matchedLocation);
+    if (isRestoringLocation) {
+      final requested = state.uri.queryParameters['desde'];
+      if (auth.isSignedIn) {
+        return requested == null || requested.isEmpty ? '/' : requested;
+      }
+      return requested == null || requested.isEmpty
+          ? '/ingresar'
+          : '/ingresar?desde=${Uri.encodeQueryComponent(requested)}';
+    }
+
     if (!auth.isSignedIn) {
       if (isPublic) {
         return null;
