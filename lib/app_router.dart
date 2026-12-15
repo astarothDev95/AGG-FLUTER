@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -7,11 +8,13 @@ import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/auth/presentation/pages/sign_up_page.dart';
 import 'features/auth/presentation/view_models/auth_view_model.dart';
 import 'features/home/presentation/pages/home_page.dart';
+import 'features/home/presentation/view_models/home_view_model.dart';
 import 'features/movements/presentation/pages/movements_page.dart';
 import 'features/movements/presentation/pages/register_movement_page.dart';
 import 'features/shell/presentation/agg_shell.dart';
 import 'features/shell/presentation/pages/budget_placeholder_page.dart';
 import 'features/shell/presentation/pages/more_page.dart';
+import 'features/transactions/presentation/pages/transaction_form_page.dart';
 
 /// Ruteo de la app y guardián de sesión (S1, S2, S12).
 abstract final class AppRouter {
@@ -104,12 +107,29 @@ abstract final class AppRouter {
                 ],
               ),
               GoRoute(
+                path: '/transaccion',
+                builder: (context, state) => _transactionForm(context),
+              ),
+              GoRoute(
+                path: '/transaccion/:id',
+                builder: (context, state) => _transactionForm(
+                  context,
+                  movementId: state.pathParameters['id'],
+                ),
+              ),
+              GoRoute(
                 path: '/registrar',
-                builder: (context, state) => const RegisterMovementPage(),
+                redirect: (context, state) => '/transaccion',
               ),
             ],
     );
   }
+
+  static Widget _transactionForm(BuildContext context, {String? movementId}) =>
+      TransactionFormPage(
+        movementId: movementId,
+        onSaved: () => context.read<HomeViewModel>().load(),
+      );
 
   /// Guardián de rutas: sin sesión solo se llega a las pantallas de
   /// autenticación; con sesión, las pantallas de autenticación devuelven al

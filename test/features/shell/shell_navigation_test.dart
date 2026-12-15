@@ -80,7 +80,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Nueva transacción'));
     await tester.pumpAndSettle();
-    expect(find.text('Nuevo movimiento'), findsOneWidget);
+    expect(find.text('Nueva transacción'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -95,7 +95,7 @@ void main() {
     // Ir al formulario y volver no cambia la pestaña seleccionada.
     await tester.tap(find.bySemanticsLabel('Nueva transacción'));
     await tester.pumpAndSettle();
-    expect(find.text('Nuevo movimiento'), findsOneWidget);
+    expect(find.text('Nueva transacción'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Esta sección se está construyendo.'), findsOneWidget);

@@ -20,7 +20,13 @@ import 'features/movements/domain/repositories/movement_repository.dart';
 import 'features/movements/domain/repositories/remote_movement_repository.dart';
 import 'features/movements/domain/use_cases/get_movements_use_case.dart';
 import 'features/movements/domain/use_cases/register_movement_use_case.dart';
+import 'features/movements/domain/use_cases/register_remote_movement_use_case.dart';
+import 'features/movements/domain/use_cases/update_remote_movement_use_case.dart';
 import 'features/movements/presentation/view_models/movements_view_model.dart';
+import 'features/transactions/domain/use_cases/create_transaction_account_use_case.dart';
+import 'features/transactions/domain/use_cases/create_transaction_category_use_case.dart';
+import 'features/transactions/domain/use_cases/load_transaction_form_use_case.dart';
+import 'features/transactions/domain/use_cases/save_transaction_use_case.dart';
 
 /// Cliente remoto que falla explícitamente cuando la app se monta sin servicio
 /// (pruebas heredadas); nunca simula una respuesta exitosa (S13).
@@ -80,6 +86,33 @@ List<SingleChildWidget> buildAggProviders({
     ),
     Provider<RemoteMovementRepository>(
       create: (_) => RemoteClientMovementRepository(remoteClient),
+    ),
+    Provider<LoadTransactionFormUseCase>(
+      create: (context) => LoadTransactionFormUseCase(
+        categories: context.read<CategoryRepository>(),
+        accounts: context.read<AccountRepository>(),
+        movements: context.read<RemoteMovementRepository>(),
+      ),
+    ),
+    Provider<SaveTransactionUseCase>(
+      create: (context) => SaveTransactionUseCase(
+        register: RegisterRemoteMovementUseCase(
+          context.read<RemoteMovementRepository>(),
+        ),
+        update: UpdateRemoteMovementUseCase(
+          context.read<RemoteMovementRepository>(),
+        ),
+      ),
+    ),
+    Provider<CreateTransactionCategoryUseCase>(
+      create: (context) => CreateTransactionCategoryUseCase(
+        context.read<CategoryRepository>(),
+      ),
+    ),
+    Provider<CreateTransactionAccountUseCase>(
+      create: (context) => CreateTransactionAccountUseCase(
+        context.read<AccountRepository>(),
+      ),
     ),
     Provider<BudgetRepository>(
       create: (_) => RemoteBudgetRepository(remoteClient),

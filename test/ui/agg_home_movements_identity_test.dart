@@ -180,7 +180,7 @@ void main() {
 
       await tester.tap(find.bySemanticsLabel('Nueva transacción'));
       await tester.pumpAndSettle();
-      expect(find.text('Nuevo movimiento'), findsOneWidget);
+      expect(find.text('Nueva transacción'), findsOneWidget);
       semantics.dispose();
     });
   });
