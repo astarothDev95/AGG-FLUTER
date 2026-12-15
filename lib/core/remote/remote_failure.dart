@@ -16,6 +16,11 @@ class RemoteFailure implements Exception {
   static const String rejectedMessage =
       'El servicio rechazó la operación.';
 
+  /// Texto para el usuario cuando la fila no se puede eliminar porque tiene
+  /// filas relacionadas (clave foránea, SQLSTATE 23503).
+  static const String inUseMessage =
+      'No se puede eliminar: tiene transacciones registradas.';
+
   /// Texto que la interfaz muestra al usuario.
   final String message;
 
@@ -25,4 +30,18 @@ class RemoteFailure implements Exception {
 
   @override
   String toString() => message;
+}
+
+/// Fallo tipado al eliminar una fila con referencias: el servicio respondió
+/// 23503 (violación de clave foránea).
+class RemoteInUseFailure extends RemoteFailure {
+  const RemoteInUseFailure()
+      : super(RemoteFailure.inUseMessage, canRetry: false);
+}
+
+/// Fallo tipado cuando el servicio rechaza la operación por permisos o RLS
+/// (SQLSTATE 42501): repetirla no cambia el resultado.
+class RemotePermissionFailure extends RemoteFailure {
+  const RemotePermissionFailure()
+      : super(RemoteFailure.rejectedMessage, canRetry: false);
 }

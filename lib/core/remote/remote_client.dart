@@ -17,9 +17,11 @@
 abstract interface class RemoteClient {
   /// Devuelve todas las filas de [table] que la sesión actual puede leer.
   ///
-  /// [sort] fija el orden que se le pide al servicio.
+  /// [filters] agrega igualdades de columna que el servicio aplica antes de
+  /// devolver las filas. [sort] fija el orden que se le pide al servicio.
   Future<List<Map<String, Object?>>> selectAll(
     String table, {
+    Map<String, Object> filters = const <String, Object>{},
     RemoteSort? sort,
   });
 
@@ -28,6 +30,17 @@ abstract interface class RemoteClient {
     String table,
     Map<String, Object?> values,
   );
+
+  /// Actualiza la fila de [table] cuyo `id` es [id] con [values] y devuelve la
+  /// fila guardada por el servicio.
+  Future<Map<String, Object?>> updateById(
+    String table,
+    String id,
+    Map<String, Object?> values,
+  );
+
+  /// Elimina la fila de [table] cuyo `id` es [id].
+  Future<void> deleteById(String table, String id);
 }
 
 /// Orden pedido al servicio remoto para una consulta.

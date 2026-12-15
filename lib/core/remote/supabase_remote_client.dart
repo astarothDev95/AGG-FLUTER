@@ -17,21 +17,22 @@ class SupabaseRemoteClient implements RemoteClient {
   @override
   Future<List<Map<String, Object?>>> selectAll(
     String table, {
+    Map<String, Object> filters = const <String, Object>{},
     RemoteSort? sort,
   }) async {
     try {
-      final query = _client.from(table).select();
+      var query = _client.from(table).select();
+      for (final entry in filters.entries) {
+        query = query.eq(entry.key, entry.value);
+      }
       final rows = sort == null
           ? await query
           : await query.order(sort.column, ascending: sort.ascending);
       return rows
           .map((row) => Map<String, Object?>.from(row))
           .toList(growable: false);
-    } on PostgrestException {
-      throw const RemoteFailure(
-        RemoteFailure.rejectedMessage,
-        canRetry: false,
-      );
+    } on PostgrestException catch (error) {
+      throw _translate(error);
     } catch (_) {
       // Sin conexión, tiempo de espera agotado o respuesta ilegible: repetir la
       // misma operación puede funcionar.
@@ -47,13 +48,62 @@ class SupabaseRemoteClient implements RemoteClient {
     try {
       final row = await _client.from(table).insert(values).select().single();
       return Map<String, Object?>.from(row);
-    } on PostgrestException {
-      throw const RemoteFailure(
-        RemoteFailure.rejectedMessage,
-        canRetry: false,
-      );
+    } on PostgrestException catch (error) {
+      throw _translate(error);
     } catch (_) {
       throw const RemoteFailure(RemoteFailure.unreachableMessage);
     }
+  }
+
+  @override
+  Future<Map<String, Object?>> updateById(
+    String table,
+    String id,
+    Map<String, Object?> values,
+  ) async {
+    try {
+      final row = await _client
+          .from(table)
+          .update(values)
+          .eq('id', id)
+          .select()
+          .single();
+      return Map<String, Object?>.from(row);
+    } on PostgrestException catch (error) {
+      throw _translate(error);
+    } catch (_) {
+      throw const RemoteFailure(RemoteFailure.unreachableMessage);
+    }
+  }
+
+  @override
+  Future<void> deleteById(String table, String id) async {
+    try {
+      await _client.from(table).delete().eq('id', id);
+    } on PostgrestException catch (error) {
+      throw _translate(error, deleting: true);
+    } catch (_) {
+      throw const RemoteFailure(RemoteFailure.unreachableMessage);
+    }
+  }
+
+  /// Traduce la excepción del SDK a un fallo de dominio. Una clave foránea rota
+  /// al eliminar significa «fila en uso»; un rechazo de permisos o RLS no es
+  /// reintentable.
+  static RemoteFailure _translate(
+    PostgrestException error, {
+    bool deleting = false,
+  }) {
+    final code = error.code;
+    if (deleting && code == '23503') {
+      return const RemoteInUseFailure();
+    }
+    if (code == '42501') {
+      return const RemotePermissionFailure();
+    }
+    return const RemoteFailure(
+      RemoteFailure.rejectedMessage,
+      canRetry: false,
+    );
   }
 }

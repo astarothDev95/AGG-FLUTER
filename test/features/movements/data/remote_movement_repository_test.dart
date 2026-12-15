@@ -21,6 +21,7 @@ class _FakeRemoteClient implements RemoteClient {
   @override
   Future<List<Map<String, Object?>>> selectAll(
     String table, {
+    Map<String, Object> filters = const <String, Object>{},
     RemoteSort? sort,
   }) async {
     selectedTables.add(table);
@@ -37,6 +38,22 @@ class _FakeRemoteClient implements RemoteClient {
     lastValues = values;
     return insertedRow;
   }
+
+  @override
+  Future<Map<String, Object?>> updateById(
+    String table,
+    String id,
+    Map<String, Object?> values,
+  ) =>
+      throw UnimplementedError(
+        'El doble de movimientos no actualiza en esta prueba.',
+      );
+
+  @override
+  Future<void> deleteById(String table, String id) =>
+      throw UnimplementedError(
+        'El doble de movimientos no elimina en esta prueba.',
+      );
 }
 
 void main() {

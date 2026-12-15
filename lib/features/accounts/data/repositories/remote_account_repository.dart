@@ -21,6 +21,16 @@ class RemoteAccountRepository implements AccountRepository {
     return rows.map(_toAccount).toList(growable: false);
   }
 
+  @override
+  Future<Account> create({required String name}) async {
+    // `user_id` lo completa el servicio con `auth.uid()`.
+    final row = await _client.insert(_table, <String, Object?>{'name': name});
+    return _toAccount(row);
+  }
+
+  @override
+  Future<void> delete(String id) => _client.deleteById(_table, id);
+
   /// Mapea una fila del servicio a la entidad; las columnas que la entidad no
   /// usa (`user_id`, `created_at`) se descartan acá.
   static Account _toAccount(Map<String, Object?> row) => Account(
