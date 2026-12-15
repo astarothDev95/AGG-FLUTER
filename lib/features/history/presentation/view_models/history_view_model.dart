@@ -148,6 +148,18 @@ class HistoryViewModel extends ChangeNotifier {
     _status = HistoryStatus.loading;
     _errorMessage = null;
     _notify();
+    await _fetch();
+  }
+
+  /// Recarga sin ocultar los datos que ya están en pantalla (S8).
+  Future<void> refresh() async {
+    if (_status == HistoryStatus.loading) {
+      return;
+    }
+    await _fetch();
+  }
+
+  Future<void> _fetch() async {
     try {
       final snapshot = await _loadUseCase();
       if (_isDisposed) {
@@ -274,6 +286,7 @@ class HistoryViewModel extends ChangeNotifier {
       return false;
     }
     _pendingDeleteId = null;
+    _pendingToken = 0;
     if (undo) {
       _hiddenIds.remove(id);
       _recomputeStatus();
@@ -304,7 +317,7 @@ class HistoryViewModel extends ChangeNotifier {
     if (!_isDisposed) {
       _recomputeStatus();
       _notify();
-      await load();
+      await refresh();
     }
     return true;
   }

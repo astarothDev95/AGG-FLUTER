@@ -160,6 +160,22 @@ class TransactionFormViewModel extends ChangeNotifier {
     _notify();
   }
 
+  void clearCategoryDialogError() {
+    if (_categoryDialogError == null) {
+      return;
+    }
+    _categoryDialogError = null;
+    _notify();
+  }
+
+  void clearAccountDialogError() {
+    if (_accountDialogError == null) {
+      return;
+    }
+    _accountDialogError = null;
+    _notify();
+  }
+
   void setAmount(String value) => _edit(() => _amount = value);
   void setDescription(String value) => _edit(() => _description = value);
   void setDate(DateTime value) =>

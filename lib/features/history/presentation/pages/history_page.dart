@@ -17,13 +17,21 @@ import '../widgets/history_loading_view.dart';
 
 /// Pantalla «Historial» sobre los datos remotos (S8, S13, S16).
 class HistoryPage extends StatelessWidget {
-  const HistoryPage({super.key, this.onEditMovement, this.onDataChanged});
+  const HistoryPage({
+    super.key,
+    this.onEditMovement,
+    this.onDataChanged,
+    this.refreshListenable,
+  });
 
   /// Abre la edición y devuelve `true` si guardó cambios (S8).
   final Future<bool> Function(String movementId)? onEditMovement;
 
   /// Aviso al inicio para recargar cuando cambia el historial (S8).
   final void Function()? onDataChanged;
+
+  /// Señal externa para recargar sin perder la lista visible (S8).
+  final Listenable? refreshListenable;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +45,7 @@ class HistoryPage extends StatelessWidget {
         child: _HistoryView(
           onEditMovement: onEditMovement,
           onDataChanged: onDataChanged,
+          refreshListenable: refreshListenable,
         ),
       ),
     );
@@ -44,10 +53,15 @@ class HistoryPage extends StatelessWidget {
 }
 
 class _HistoryView extends StatefulWidget {
-  const _HistoryView({this.onEditMovement, this.onDataChanged});
+  const _HistoryView({
+    this.onEditMovement,
+    this.onDataChanged,
+    this.refreshListenable,
+  });
 
   final Future<bool> Function(String movementId)? onEditMovement;
   final void Function()? onDataChanged;
+  final Listenable? refreshListenable;
 
   @override
   State<_HistoryView> createState() => _HistoryViewState();
@@ -57,7 +71,11 @@ class _HistoryViewState extends State<_HistoryView> {
   late HistoryViewModel _viewModel;
   StreamSubscription<HistoryEvent>? _eventsSubscription;
   int? _activeSnackbarToken;
+  int? _activeSnackbarGeneration;
+  int _snackbarGeneration = 0;
+  final Set<int> _undoneTokens = <int>{};
   bool _initialized = false;
+  bool? _wasTickerEnabled;
 
   @override
   void didChangeDependencies() {
@@ -66,23 +84,45 @@ class _HistoryViewState extends State<_HistoryView> {
       _initialized = true;
       _viewModel = context.read<HistoryViewModel>();
       _eventsSubscription = _viewModel.events.listen(_onEvent);
+      widget.refreshListenable?.addListener(_onExternalRefresh);
     }
-    if (!TickerMode.valuesOf(context).enabled &&
-        _viewModel.pendingDelete != null) {
+    final enabled = TickerMode.valuesOf(context).enabled;
+    final pending = _viewModel.pendingDelete;
+    if (!enabled && pending != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || TickerMode.valuesOf(context).enabled) {
+          return;
+        }
+        _commitPendingOnLeave(pending);
+      });
+    }
+    if (enabled && _wasTickerEnabled == false) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _commitPendingOnLeave();
+          unawaited(_viewModel.refresh());
         }
       });
     }
+    _wasTickerEnabled = enabled;
   }
 
-  void _commitPendingOnLeave() {
-    final pending = _viewModel.pendingDelete;
-    if (pending == null) {
+  void _onExternalRefresh() {
+    if (!mounted) {
+      return;
+    }
+    unawaited(_viewModel.refresh());
+  }
+
+  void _commitPendingOnLeave(HistoryPendingDelete pending) {
+    if (_undoneTokens.contains(pending.token)) {
+      return;
+    }
+    final current = _viewModel.pendingDelete;
+    if (current == null || current.token != pending.token) {
       return;
     }
     _activeSnackbarToken = null;
+    _activeSnackbarGeneration = null;
     unawaited(_viewModel.completeDelete(pending.token, undo: false));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -93,6 +133,7 @@ class _HistoryViewState extends State<_HistoryView> {
 
   @override
   void dispose() {
+    widget.refreshListenable?.removeListener(_onExternalRefresh);
     _eventsSubscription?.cancel();
     super.dispose();
   }
@@ -128,7 +169,9 @@ class _HistoryViewState extends State<_HistoryView> {
   void _showUndoSnackbar(HistoryPendingDelete pending) {
     final messenger = ScaffoldMessenger.of(context);
     final replacing = _activeSnackbarToken != null;
+    final generation = ++_snackbarGeneration;
     _activeSnackbarToken = pending.token;
+    _activeSnackbarGeneration = generation;
     if (replacing) {
       messenger.hideCurrentSnackBar();
     }
@@ -140,25 +183,41 @@ class _HistoryViewState extends State<_HistoryView> {
         showCloseIcon: true,
         action: SnackBarAction(
           label: HistoryMessages.undo,
-          onPressed: () {},
+          onPressed: () => _undo(pending),
         ),
       ),
     );
     unawaited(
       controller.closed.then((reason) async {
-        if (!mounted || _activeSnackbarToken != pending.token) {
+        if (!mounted ||
+            _activeSnackbarGeneration != generation ||
+            _activeSnackbarToken != pending.token) {
           return;
         }
         _activeSnackbarToken = null;
-        if (_viewModel.pendingDelete?.token != pending.token) {
+        _activeSnackbarGeneration = null;
+        if (reason != SnackBarClosedReason.timeout &&
+            reason != SnackBarClosedReason.dismiss) {
           return;
         }
-        await _viewModel.completeDelete(
-          pending.token,
-          undo: reason == SnackBarClosedReason.action,
-        );
+        if (_undoneTokens.contains(pending.token)) {
+          return;
+        }
+        final current = _viewModel.pendingDelete;
+        if (current == null || current.token != pending.token) {
+          return;
+        }
+        await _viewModel.completeDelete(pending.token, undo: false);
       }),
     );
+  }
+
+  void _undo(HistoryPendingDelete pending) {
+    _undoneTokens.add(pending.token);
+    final result = _viewModel.completeDelete(pending.token, undo: true);
+    _activeSnackbarToken = null;
+    _activeSnackbarGeneration = null;
+    unawaited(result);
   }
 
   Future<void> _openCategoryDialog(HistoryViewModel viewModel) async {
@@ -201,7 +260,7 @@ class _HistoryViewState extends State<_HistoryView> {
     if (!mounted || !edited) {
       return;
     }
-    await _viewModel.load();
+    await _viewModel.refresh();
     if (mounted) {
       widget.onDataChanged?.call();
     }

@@ -71,6 +71,7 @@ class _NewCategoryDialogState extends State<NewCategoryDialog> {
                     key: const Key('new_category_name_field'),
                     controller: _nameController,
                     enabled: !busy,
+                    onChanged: (_) => viewModel.clearCategoryDialogError(),
                     decoration: const InputDecoration(hintText: 'Ej. Mascotas'),
                   ),
                   const SizedBox(height: 12),

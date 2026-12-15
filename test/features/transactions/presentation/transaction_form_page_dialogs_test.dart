@@ -82,6 +82,64 @@ void main() {
     expect(find.text('Mascotas'), findsWidgets);
   });
 
+  testWidgets(
+      'el error de Nueva cuenta no aparece antes de enviar y se limpia al '
+      'escribir un nombre válido', (tester) async {
+    final harness = await _harness();
+    await pumpTransactionForm(tester, harness);
+
+    await ensureAndTap(
+      tester,
+      find.byKey(const Key('transaction_new_account_button')),
+    );
+    expect(find.byKey(const Key('new_account_error')), findsNothing);
+
+    await ensureAndTap(
+      tester,
+      find.byKey(const Key('new_account_save_button')),
+    );
+    expect(
+      find.text('Ingresá un nombre para la cuenta.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('new_account_name_field')),
+      'Caja',
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('new_account_error')), findsNothing);
+  });
+
+  testWidgets(
+      'el error de Nueva categoría no aparece antes de enviar y se limpia al '
+      'escribir un nombre válido', (tester) async {
+    final harness = await _harness();
+    await pumpTransactionForm(tester, harness);
+
+    await ensureAndTap(
+      tester,
+      find.byKey(const Key('transaction_quick_category_new')),
+    );
+    expect(find.byKey(const Key('new_category_error')), findsNothing);
+
+    await ensureAndTap(
+      tester,
+      find.byKey(const Key('new_category_save_button')),
+    );
+    expect(
+      find.text('Ingresá un nombre para la categoría.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('new_category_name_field')),
+      'Mascotas',
+    );
+    await tester.pump();
+    expect(find.byKey(const Key('new_category_error')), findsNothing);
+  });
+
   testWidgets('el diálogo Nueva cuenta crea la cuenta remota y la selecciona',
       (tester) async {
     final harness = await _harness();

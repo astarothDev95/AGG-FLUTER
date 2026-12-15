@@ -16,22 +16,28 @@ class HistoryPageHarness {
   int dataChangedCalls = 0;
   Future<bool> Function(String movementId)? editHandler;
 
-  Widget app({ThemeData? theme}) => MultiProvider(
-        providers: <SingleChildWidget>[
-          Provider<LoadHistoryUseCase>.value(value: data.loadUseCase),
-          Provider<DeleteHistoryMovementUseCase>.value(
-            value: data.deleteUseCase,
-          ),
-        ],
-        child: MaterialApp(
-          theme: theme ?? AggTheme.light(),
-          home: HistoryPage(
-            onEditMovement: (movementId) async =>
-                await editHandler?.call(movementId) ?? false,
-            onDataChanged: () => dataChangedCalls++,
-          ),
+  Widget app({
+    ThemeData? theme,
+    Widget Function(Widget home)? wrapHome,
+  }) {
+    final page = HistoryPage(
+      onEditMovement: (movementId) async =>
+          await editHandler?.call(movementId) ?? false,
+      onDataChanged: () => dataChangedCalls++,
+    );
+    return MultiProvider(
+      providers: <SingleChildWidget>[
+        Provider<LoadHistoryUseCase>.value(value: data.loadUseCase),
+        Provider<DeleteHistoryMovementUseCase>.value(
+          value: data.deleteUseCase,
         ),
-      );
+      ],
+      child: MaterialApp(
+        theme: theme ?? AggTheme.light(),
+        home: wrapHome == null ? page : wrapHome(page),
+      ),
+    );
+  }
 }
 
 Future<void> pumpHistory(
@@ -39,8 +45,9 @@ Future<void> pumpHistory(
   HistoryPageHarness harness, {
   ThemeData? theme,
   bool settle = true,
+  Widget Function(Widget home)? wrapHome,
 }) async {
-  await tester.pumpWidget(harness.app(theme: theme));
+  await tester.pumpWidget(harness.app(theme: theme, wrapHome: wrapHome));
   if (settle) {
     await tester.pumpAndSettle();
   } else {

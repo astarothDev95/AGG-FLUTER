@@ -29,6 +29,7 @@ abstract final class AppRouter {
   static const String restoringLocation = '/cargando';
 
   static GoRouter build({required AuthViewModel? auth}) {
+    final historyRefresh = ValueNotifier<int>(0);
     return GoRouter(
       refreshListenable: auth,
       redirect: auth == null ? null : (context, state) => _redirect(auth, state),
@@ -84,7 +85,10 @@ abstract final class AppRouter {
                     routes: <RouteBase>[
                       GoRoute(
                         path: '/historial',
-                        builder: (context, state) => _historyPage(context),
+                        builder: (context, state) => _historyPage(
+                          context,
+                          historyRefresh: historyRefresh,
+                        ),
                       ),
                     ],
                   ),
@@ -109,7 +113,10 @@ abstract final class AppRouter {
               ),
               GoRoute(
                 path: '/transaccion',
-                builder: (context, state) => _transactionForm(context),
+                builder: (context, state) => _transactionForm(
+                  context,
+                  historyRefresh: historyRefresh,
+                ),
               ),
               GoRoute(
                 path: '/movimientos',
@@ -119,6 +126,7 @@ abstract final class AppRouter {
                 path: '/transaccion/:id',
                 builder: (context, state) => _transactionForm(
                   context,
+                  historyRefresh: historyRefresh,
                   movementId: state.pathParameters['id'],
                 ),
               ),
@@ -130,13 +138,25 @@ abstract final class AppRouter {
     );
   }
 
-  static Widget _transactionForm(BuildContext context, {String? movementId}) =>
+  static Widget _transactionForm(
+    BuildContext context, {
+    required ValueNotifier<int> historyRefresh,
+    String? movementId,
+  }) =>
       TransactionFormPage(
         movementId: movementId,
-        onSaved: () => context.read<HomeViewModel>().load(),
+        onSaved: () {
+          context.read<HomeViewModel>().load();
+          historyRefresh.value++;
+        },
       );
 
-  static Widget _historyPage(BuildContext context) => HistoryPage(
+  static Widget _historyPage(
+    BuildContext context, {
+    required ValueNotifier<int> historyRefresh,
+  }) =>
+      HistoryPage(
+        refreshListenable: historyRefresh,
         onEditMovement: (movementId) async =>
             await context.push<bool>('/transaccion/$movementId') ?? false,
         onDataChanged: () => context.read<HomeViewModel>().load(),

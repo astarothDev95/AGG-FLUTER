@@ -61,6 +61,7 @@ class _NewAccountDialogState extends State<NewAccountDialog> {
                 key: const Key('new_account_name_field'),
                 controller: _nameController,
                 enabled: !busy,
+                onChanged: (_) => viewModel.clearAccountDialogError(),
                 decoration:
                     const InputDecoration(hintText: 'Ej. Caja de ahorro'),
               ),
