@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/supabase_config.dart';
+import 'core/remote/supabase_remote_client.dart';
 import 'features/auth/data/repositories/supabase_auth_repository.dart';
 import 'features/auth/data/session/secure_session_storage.dart';
 import 'features/movements/data/datasources/movement_local_data_source.dart';
@@ -39,6 +40,7 @@ Future<void> main() async {
         MovementLocalDataSource(preferences),
       ),
       authRepository: SupabaseAuthRepository(supabase.client),
+      remoteClient: SupabaseRemoteClient(supabase.client),
     ),
   );
 }

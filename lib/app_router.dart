@@ -1,0 +1,157 @@
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'features/auth/domain/entities/auth_session.dart';
+import 'features/auth/presentation/pages/auth_restore_page.dart';
+import 'features/auth/presentation/pages/sign_in_page.dart';
+import 'features/auth/presentation/pages/sign_up_page.dart';
+import 'features/auth/presentation/view_models/auth_view_model.dart';
+import 'features/home/presentation/pages/home_page.dart';
+import 'features/movements/presentation/pages/movements_page.dart';
+import 'features/movements/presentation/pages/register_movement_page.dart';
+import 'features/shell/presentation/agg_shell.dart';
+import 'features/shell/presentation/pages/budget_placeholder_page.dart';
+import 'features/shell/presentation/pages/more_page.dart';
+
+/// Ruteo de la app y guardián de sesión (S1, S2, S12).
+abstract final class AppRouter {
+  /// Rutas que no exigen sesión.
+  static const Set<String> publicLocations = <String>{
+    '/ingresar',
+    '/registro',
+  };
+
+  /// Ruta de espera mientras se confirma la sesión guardada.
+  static const String restoringLocation = '/cargando';
+
+  static GoRouter build({required AuthViewModel? auth}) {
+    return GoRouter(
+      refreshListenable: auth,
+      redirect: auth == null ? null : (context, state) => _redirect(auth, state),
+      routes: auth == null
+          ? <RouteBase>[
+              GoRoute(
+                path: '/',
+                builder: (context, state) => const MovementsPage(),
+              ),
+              GoRoute(
+                path: '/registrar',
+                builder: (context, state) => const RegisterMovementPage(),
+              ),
+            ]
+          : <RouteBase>[
+              GoRoute(
+                path: '/',
+                redirect: (context, state) => '/inicio',
+              ),
+              GoRoute(
+                path: restoringLocation,
+                builder: (context, state) => const AuthRestorePage(),
+              ),
+              GoRoute(
+                path: '/ingresar',
+                builder: (context, state) => const SignInPage(),
+              ),
+              GoRoute(
+                path: '/registro',
+                builder: (context, state) => const SignUpPage(),
+              ),
+              StatefulShellRoute.indexedStack(
+                builder: (context, state, navigationShell) =>
+                    AggShell(navigationShell: navigationShell),
+                branches: <StatefulShellBranch>[
+                  StatefulShellBranch(
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: '/inicio',
+                        builder: (context, state) =>
+                            Consumer<AuthViewModel>(
+                          builder: (context, auth, _) => HomePage(
+                            greetingName: auth.session?.displayName ??
+                                AuthSession.fallbackDisplayName,
+                            onProfileTap: () => context.go('/mas'),
+                            onSeeAll: () => context.go('/movimientos'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: '/movimientos',
+                        builder: (context, state) => const MovementsPage(),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: '/presupuesto',
+                        builder: (context, state) =>
+                            const BudgetPlaceholderPage(),
+                      ),
+                    ],
+                  ),
+                  StatefulShellBranch(
+                    routes: <RouteBase>[
+                      GoRoute(
+                        path: '/mas',
+                        builder: (context, state) => const MorePage(),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: '/registrar',
+                builder: (context, state) => const RegisterMovementPage(),
+              ),
+            ],
+    );
+  }
+
+  /// Guardián de rutas: sin sesión solo se llega a las pantallas de
+  /// autenticación; con sesión, las pantallas de autenticación devuelven al
+  /// usuario a la ruta que había pedido (S1, S2).
+  static String? _redirect(AuthViewModel auth, GoRouterState state) {
+    final location = state.matchedLocation;
+    final isPublic = publicLocations.contains(location);
+    final isRestoringLocation = location == restoringLocation;
+
+    if (auth.isRestoring) {
+      // Todavía no se confirmó la sesión guardada: una ruta protegida espera
+      // sin construirse y conserva el destino pedido.
+      if (isRestoringLocation || isPublic) {
+        return null;
+      }
+      final requested = Uri.encodeQueryComponent(state.uri.toString());
+      return '$restoringLocation?desde=$requested';
+    }
+
+    if (isRestoringLocation) {
+      final requested = state.uri.queryParameters['desde'];
+      if (auth.isSignedIn) {
+        return requested == null || requested.isEmpty ? '/' : requested;
+      }
+      return requested == null || requested.isEmpty
+          ? '/ingresar'
+          : '/ingresar?desde=${Uri.encodeQueryComponent(requested)}';
+    }
+
+    if (!auth.isSignedIn) {
+      if (isPublic) {
+        return null;
+      }
+      final requested = Uri.encodeQueryComponent(state.uri.toString());
+      return '/ingresar?desde=$requested';
+    }
+
+    if (isPublic) {
+      final requested = state.uri.queryParameters['desde'];
+      return requested == null || requested.isEmpty ? '/' : requested;
+    }
+
+    return null;
+  }
+}

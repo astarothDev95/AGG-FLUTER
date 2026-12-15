@@ -1,20 +1,12 @@
 import 'package:agg/app.dart';
-import 'package:agg/features/movements/domain/entities/movement.dart';
 import 'package:agg/ui/agg_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/auth/doubles/auth_doubles.dart';
+import '../features/home/doubles/home_doubles.dart';
 
-const Key _summaryCard = Key('home_summary_card');
-const String _categoryTitle = 'Movimientos por categoría';
-
-Movement _movement({double amount = 1500.50}) => Movement(
-      amount: amount,
-      date: DateTime(2026, 10, 15),
-      account: 'Caja de ahorro',
-      category: 'Comida',
-    );
+const String _categoryTitle = 'Gastos por categoría';
 
 Color? _renderedTextColor(WidgetTester tester, Finder finder) {
   final richText = tester.widget<RichText>(
@@ -23,12 +15,32 @@ Color? _renderedTextColor(WidgetTester tester, Finder finder) {
   return richText.text.style?.color;
 }
 
+FakeRemoteClient _homeRemoteClient() {
+  final now = DateTime.now();
+  return FakeRemoteClient(
+    rows: <String, List<Map<String, Object?>>>{
+      'categories': <Map<String, Object?>>[
+        categoryRow(id: 'food', name: 'Comida', type: 'expense'),
+      ],
+      'movements': <Map<String, Object?>>[
+        movementRow(
+          id: 'm1',
+          categoryId: 'food',
+          type: 'expense',
+          amount: '1500.50',
+          date: DateTime(now.year, now.month, 2),
+        ),
+      ],
+    },
+  );
+}
+
 Future<void> _pumpSignedIn(WidgetTester tester) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository()
-        ..movements.add(_movement()),
+      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
+      remoteClient: _homeRemoteClient(),
     ),
   );
   await tester.pumpAndSettle();
@@ -87,8 +99,8 @@ void main() {
         _renderedTextColor(
           tester,
           find.descendant(
-            of: find.byKey(_summaryCard),
-            matching: find.text(r'$ 1500.50'),
+            of: find.byKey(const Key('home_balance_card')),
+            matching: find.text(r'-$1,500.50'),
           ),
         ),
         scheme.onPrimary,
@@ -113,26 +125,12 @@ void main() {
         _renderedTextColor(tester, find.text(_categoryTitle)),
         scheme.onSurface,
       );
-      expect(
-        _renderedTextColor(
-          tester,
-          find.descendant(
-            of: find.byKey(_summaryCard),
-            matching: find.text(r'$ 1500.50'),
-          ),
-        ),
-        const Color(0xFF0E4A28),
+      final balanceText = find.descendant(
+        of: find.byKey(const Key('home_balance_card')),
+        matching: find.text(r'-$1,500.50'),
       );
-      expect(
-        _renderedTextColor(
-          tester,
-          find.descendant(
-            of: find.byKey(_summaryCard),
-            matching: find.text(r'$ 1500.50'),
-          ),
-        ),
-        scheme.onPrimary,
-      );
+      expect(_renderedTextColor(tester, balanceText), const Color(0xFF0E4A28));
+      expect(_renderedTextColor(tester, balanceText), scheme.onPrimary);
     });
   });
 

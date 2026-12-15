@@ -4,6 +4,28 @@ import 'package:flutter/material.dart';
 /// que existen en esta etapa.
 enum AggBottomDestination { home, history }
 
+/// Marca que oculta la barra inferior heredada cuando la pantalla se monta
+/// dentro del shell de cuatro pestañas (T5).
+class AggBottomBarScope extends InheritedWidget {
+  const AggBottomBarScope({
+    super.key,
+    required this.hidden,
+    required super.child,
+  });
+
+  final bool hidden;
+
+  static bool isHidden(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<AggBottomBarScope>()
+          ?.hidden ??
+      false;
+
+  @override
+  bool updateShouldNotify(AggBottomBarScope oldWidget) =>
+      hidden != oldWidget.hidden;
+}
+
 /// Barra inferior compacta de la app Android original: destinos a los costados
 /// y el botón elevado de alta centrado sobre el borde superior.
 class AggBottomBar extends StatelessWidget {
@@ -31,6 +53,9 @@ class AggBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (AggBottomBarScope.isHidden(context)) {
+      return const SizedBox.shrink();
+    }
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Material(

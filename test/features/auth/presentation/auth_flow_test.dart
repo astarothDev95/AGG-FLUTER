@@ -299,6 +299,9 @@ void main() {
     expect(find.text('Inicio'), findsOneWidget);
     expect(find.text('Hola, Usuario 👋'), findsOneWidget);
 
+    // T5 cambió el lugar del cierre de sesión: vive en la pestaña «Más».
+    await tester.tap(find.text('Más'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(_signOutButton));
     await tester.pumpAndSettle();
 

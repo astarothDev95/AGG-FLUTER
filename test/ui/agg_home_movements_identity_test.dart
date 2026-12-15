@@ -1,17 +1,14 @@
 import 'package:agg/app.dart';
+import 'package:agg/core/remote/remote_failure.dart';
 import 'package:agg/features/movements/domain/entities/movement.dart';
 import 'package:agg/features/movements/domain/repositories/movement_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/auth/doubles/auth_doubles.dart';
+import '../features/home/doubles/home_doubles.dart';
 
-const Key _summaryCard = Key('home_summary_card');
 const Key _toggleAmounts = Key('home_toggle_amounts');
-const Key _homeEmpty = Key('home_empty_state');
-const Key _movementsMetric = Key('home_metric_movements');
-const Key _categoriesMetric = Key('home_metric_categories');
-const Key _categoryChart = Key('home_category_chart');
 const Key _saveMovement = Key('save_movement_button');
 
 Movement _movement({
@@ -27,37 +24,43 @@ Movement _movement({
       category: category,
     );
 
-class _FlakyMovementRepository implements MovementRepository {
-  _FlakyMovementRepository(this._movements);
-
-  final List<Movement> _movements;
-  int getAllCalls = 0;
-
-  @override
-  Future<List<Movement>> getAll() async {
-    getAllCalls++;
-    if (getAllCalls == 1) {
-      throw StateError('fallo simulado');
-    }
-    return List<Movement>.unmodifiable(_movements);
-  }
-
-  @override
-  Future<void> save(Movement movement) async {
-    _movements.add(movement);
-  }
+FakeRemoteClient _homeRemoteClient() {
+  final now = DateTime.now();
+  return FakeRemoteClient(
+    rows: <String, List<Map<String, Object?>>>{
+      'categories': <Map<String, Object?>>[
+        categoryRow(id: 'food', name: 'Comida', type: 'expense'),
+        categoryRow(id: 'salary', name: 'Sueldo', type: 'income'),
+      ],
+      'movements': <Map<String, Object?>>[
+        movementRow(
+          id: 'm1',
+          categoryId: 'salary',
+          type: 'income',
+          amount: '1500.50',
+          date: DateTime(now.year, now.month, 1),
+        ),
+        movementRow(
+          id: 'm2',
+          categoryId: 'food',
+          type: 'expense',
+          amount: '200.25',
+          date: DateTime(now.year, now.month, 2),
+        ),
+      ],
+    },
+  );
 }
 
 Future<void> _pumpSignedIn(
   WidgetTester tester, {
-  List<Movement> movements = const <Movement>[],
+  FakeRemoteClient? remoteClient,
 }) async {
-  final repository = FakeMovementRepository()
-    ..movements.addAll(movements);
   await tester.pumpWidget(
     AggApp(
-      movementRepository: repository,
+      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
+      remoteClient: remoteClient ?? _homeRemoteClient(),
     ),
   );
   await tester.pumpAndSettle();
@@ -78,147 +81,107 @@ Future<void> _pumpLocal(
 void main() {
   group('Inicio con identidad AGG original', () {
     testWidgets(
-        'cabecera de marca, tarjeta verde y métricas solo con datos reales',
+        'cabecera de marca, tarjeta verde y métricas con datos remotos reales',
         (tester) async {
       final semantics = tester.ensureSemantics();
-      await _pumpSignedIn(
-        tester,
-        movements: <Movement>[
-          _movement(category: 'Comida', amount: 1500.50),
-          _movement(
-            account: 'Tarjeta',
-            category: 'Transporte',
-            amount: 200.25,
-          ),
-        ],
-      );
+      await _pumpSignedIn(tester);
 
       expect(find.bySemanticsLabel('Logotipo AGG'), findsOneWidget);
       expect(find.text('AGG'), findsOneWidget);
       expect(find.text('Hola, Usuario 👋'), findsOneWidget);
-      expect(find.byKey(const Key('sign_out_button')), findsOneWidget);
-      expect(find.byKey(const Key('open_movements_button')), findsOneWidget);
+      expect(find.byKey(const Key('home_profile_button')), findsOneWidget);
+      expect(find.text('Balance actual'), findsOneWidget);
 
-      // La tarjeta resumen usa el verde AGG de la app original.
-      final summary = tester.widget<Container>(find.byKey(_summaryCard));
-      final decoration = summary.decoration! as BoxDecoration;
-      expect(decoration.color, const Color(0xFF1E8E4E));
-      expect(find.text('Total registrado'), findsOneWidget);
+      final card = tester.widget<Card>(find.byKey(const Key('home_balance_card')));
+      expect(card.color, const Color(0xFF1E8E4E));
       expect(
         find.descendant(
-          of: find.byKey(_summaryCard),
-          matching: find.text(r'$ 1700.75'),
+          of: find.byKey(const Key('home_balance_card')),
+          matching: find.text(r'$1,300.25'),
         ),
         findsOneWidget,
       );
 
-      // Métricas derivadas de los movimientos registrados, no inventadas.
-      expect(
-        find.descendant(
-          of: find.byKey(_movementsMetric),
-          matching: find.text('2'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(_categoriesMetric),
-          matching: find.text('2'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Balance actual'), findsNothing);
-      expect(find.text('Ingresos'), findsNothing);
-      expect(find.text('Gastos'), findsNothing);
-
-      // Gráfico de categorías con los datos reales disponibles.
-      expect(find.byKey(_categoryChart), findsOneWidget);
+      expect(find.text('Ingresos'), findsOneWidget);
+      expect(find.text('Gastos'), findsOneWidget);
+      expect(find.text(r'$1,500.50'), findsWidgets);
+      expect(find.text(r'$200.25'), findsWidgets);
+      expect(find.text('Gastos por categoría'), findsOneWidget);
       expect(find.text('Comida'), findsOneWidget);
-      expect(find.text('Transporte'), findsOneWidget);
-      expect(find.text('88%'), findsOneWidget);
-      expect(find.text('12%'), findsOneWidget);
       semantics.dispose();
     });
 
     testWidgets('el control de visibilidad oculta y muestra los montos',
         (tester) async {
-      await _pumpSignedIn(tester, movements: <Movement>[
-        _movement(amount: 1500.50),
-      ]);
+      await _pumpSignedIn(tester);
 
-      expect(find.text(r'$ 1500.50'), findsWidgets);
+      expect(find.text(r'$1,300.25'), findsOneWidget);
       await tester.tap(find.byKey(_toggleAmounts));
       await tester.pumpAndSettle();
 
-      expect(find.text(r'$ 1500.50'), findsNothing);
+      expect(find.text(r'$1,300.25'), findsNothing);
       expect(find.text('••••'), findsWidgets);
 
       await tester.tap(find.byKey(_toggleAmounts));
       await tester.pumpAndSettle();
-      expect(find.text(r'$ 1500.50'), findsWidgets);
+      expect(find.text(r'$1,300.25'), findsOneWidget);
     });
 
     testWidgets('estado vacío honesto sin métricas inventadas',
         (tester) async {
-      await _pumpSignedIn(tester);
+      await _pumpSignedIn(tester, remoteClient: FakeRemoteClient());
 
-      expect(find.text('Total registrado'), findsOneWidget);
-      expect(find.text(r'$ 0.00'), findsOneWidget);
-      expect(find.byKey(_homeEmpty), findsOneWidget);
-      expect(find.text('Todavía no registraste movimientos.'), findsOneWidget);
-      expect(find.byKey(_categoryChart), findsOneWidget);
-      expect(find.text('Balance actual'), findsNothing);
-      expect(find.text('Ingresos'), findsNothing);
-      expect(find.text('Gastos'), findsNothing);
+      expect(find.text('Balance actual'), findsOneWidget);
+      expect(find.text(r'$0.00'), findsNWidgets(3));
+      expect(find.text('Aún no hay gastos este mes'), findsOneWidget);
+      expect(
+        find.text('Sin gastos del mes anterior para comparar.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('error de carga ofrece reintento con el estado original',
         (tester) async {
-      final repository = _FlakyMovementRepository(<Movement>[
-        _movement(amount: 1500.50),
-      ]);
-      await tester.pumpWidget(
-        AggApp(
-          movementRepository: repository,
-          authRepository: FakeAuthRepository(session: testSession),
-        ),
-      );
+      final client = _homeRemoteClient()
+        ..selectFailures.add(
+          const RemoteFailure(RemoteFailure.unreachableMessage),
+        );
+      await _pumpSignedIn(tester, remoteClient: client);
+
+      expect(find.text(RemoteFailure.unreachableMessage), findsOneWidget);
+      expect(find.byKey(const Key('home_retry_button')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('home_retry_button')));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('No se pudieron leer los movimientos guardados.'),
-        findsOneWidget,
-      );
-      expect(find.byKey(_homeEmpty), findsNothing);
-
-      await tester.tap(find.text('Reintentar'));
-      await tester.pumpAndSettle();
-
-      expect(repository.getAllCalls, 2);
-      expect(find.text(r'$ 1500.50'), findsWidgets);
+      expect(find.text(r'$1,300.25'), findsOneWidget);
     });
 
     testWidgets(
-        'barra inferior con destinos funcionales, botón central y sin pestañas inventadas',
+        'barra inferior con cuatro pestañas, botón central y navegación',
         (tester) async {
-      await _pumpSignedIn(tester);
+      final semantics = tester.ensureSemantics();
+      await _pumpSignedIn(tester, remoteClient: FakeRemoteClient());
 
-      expect(find.text('Inicio'), findsOneWidget);
-      expect(find.text('Historial'), findsOneWidget);
-      expect(find.text('Registrar movimiento'), findsOneWidget);
-      expect(find.text('Presupuesto'), findsNothing);
-      expect(find.text('Más'), findsNothing);
+      for (final label in <String>[
+        'Inicio',
+        'Historial',
+        'Presupuesto',
+        'Más',
+      ]) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('Registrar movimiento'), findsNothing);
+      expect(find.bySemanticsLabel('Nueva transacción'), findsOneWidget);
 
       await tester.tap(find.text('Historial'));
       await tester.pumpAndSettle();
       expect(find.text('Movimientos'), findsOneWidget);
-      // El historial no duplica el rótulo Inicio, preservando el flujo previo.
-      expect(find.text('Inicio'), findsNothing);
-      expect(find.text('Registrar movimiento'), findsOneWidget);
 
-      await tester.tap(find.text('Registrar movimiento'));
+      await tester.tap(find.bySemanticsLabel('Nueva transacción'));
       await tester.pumpAndSettle();
       expect(find.text('Nuevo movimiento'), findsOneWidget);
+      semantics.dispose();
     });
   });
 

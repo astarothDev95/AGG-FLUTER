@@ -4,20 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'app_providers.dart';
+import 'app_router.dart';
+import 'core/remote/remote_client.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
 import 'features/auth/domain/use_cases/sign_in_use_case.dart';
 import 'features/auth/domain/use_cases/sign_up_use_case.dart';
-import 'features/auth/presentation/pages/auth_home_page.dart';
-import 'features/auth/presentation/pages/auth_restore_page.dart';
-import 'features/auth/presentation/pages/sign_in_page.dart';
-import 'features/auth/presentation/pages/sign_up_page.dart';
 import 'features/auth/presentation/view_models/auth_view_model.dart';
 import 'features/movements/domain/repositories/movement_repository.dart';
-import 'features/movements/domain/use_cases/get_movements_use_case.dart';
-import 'features/movements/domain/use_cases/register_movement_use_case.dart';
-import 'features/movements/presentation/pages/movements_page.dart';
-import 'features/movements/presentation/pages/register_movement_page.dart';
-import 'features/movements/presentation/view_models/movements_view_model.dart';
 import 'ui/agg_theme.dart';
 
 /// Raíz de la app: inyecta dependencias y define el ruteo.
@@ -26,9 +20,10 @@ class AggApp extends StatefulWidget {
     super.key,
     required this.movementRepository,
     this.authRepository,
+    this.remoteClient,
   });
 
-  /// Repositorio del flujo de movimientos de esta etapa.
+  /// Repositorio del flujo de movimientos local de esta etapa.
   final MovementRepository movementRepository;
 
   /// Repositorio de autenticación.
@@ -39,22 +34,19 @@ class AggApp extends StatefulWidget {
   /// app real siempre exige sesión.
   final AuthRepository? authRepository;
 
+  /// Acceso a las tablas remotas del usuario autenticado (T5, S13).
+  ///
+  /// `main.dart` entrega [SupabaseRemoteClient] sobre el cliente ya inicializado;
+  /// las pruebas inyectan un doble escrito a mano.
+  final RemoteClient? remoteClient;
+
   @override
   State<AggApp> createState() => _AggAppState();
 }
 
 class _AggAppState extends State<AggApp> {
-  /// Rutas que no exigen sesión.
-  static const Set<String> _publicLocations = <String>{
-    '/ingresar',
-    '/registro',
-  };
-
-  /// Ruta de espera mientras se confirma la sesión guardada.
-  static const String _restoringLocation = '/cargando';
-
   late final AuthViewModel? _authViewModel = _buildAuthViewModel();
-  late final GoRouter _router = _buildRouter();
+  late final GoRouter _router = AppRouter.build(auth: _authViewModel);
 
   AuthViewModel? _buildAuthViewModel() {
     final repository = widget.authRepository;
@@ -70,89 +62,6 @@ class _AggAppState extends State<AggApp> {
     return viewModel;
   }
 
-  GoRouter _buildRouter() {
-    final auth = _authViewModel;
-    return GoRouter(
-      refreshListenable: auth,
-      redirect: auth == null ? null : (context, state) => _redirect(auth, state),
-      routes: <RouteBase>[
-        GoRoute(
-          path: '/',
-          builder: (context, state) =>
-              auth == null ? const MovementsPage() : const AuthHomePage(),
-        ),
-        if (auth != null) ...[
-          GoRoute(
-            path: _restoringLocation,
-            builder: (context, state) => const AuthRestorePage(),
-          ),
-          GoRoute(
-            path: '/ingresar',
-            builder: (context, state) => const SignInPage(),
-          ),
-          GoRoute(
-            path: '/registro',
-            builder: (context, state) => const SignUpPage(),
-          ),
-          GoRoute(
-            path: '/movimientos',
-            builder: (context, state) => const MovementsPage(),
-          ),
-        ],
-        // El flujo de movimientos de esta etapa sigue montado; T6/T7 lo pasan
-        // a los repositorios remotos.
-        GoRoute(
-          path: '/registrar',
-          builder: (context, state) => const RegisterMovementPage(),
-        ),
-      ],
-    );
-  }
-
-  /// Guardián de rutas: sin sesión solo se llega a las pantallas de
-  /// autenticación; con sesión, las pantallas de autenticación devuelven al
-  /// usuario a la ruta que había pedido (S1, S2).
-  static String? _redirect(AuthViewModel auth, GoRouterState state) {
-    final location = state.matchedLocation;
-    final isPublic = _publicLocations.contains(location);
-    final isRestoringLocation = location == _restoringLocation;
-
-    if (auth.isRestoring) {
-      // Todavía no se confirmó la sesión guardada: una ruta protegida espera
-      // sin construirse y conserva el destino pedido.
-      if (isRestoringLocation || isPublic) {
-        return null;
-      }
-      final requested = Uri.encodeQueryComponent(state.uri.toString());
-      return '$_restoringLocation?desde=$requested';
-    }
-
-    if (isRestoringLocation) {
-      final requested = state.uri.queryParameters['desde'];
-      if (auth.isSignedIn) {
-        return requested == null || requested.isEmpty ? '/' : requested;
-      }
-      return requested == null || requested.isEmpty
-          ? '/ingresar'
-          : '/ingresar?desde=${Uri.encodeQueryComponent(requested)}';
-    }
-
-    if (!auth.isSignedIn) {
-      if (isPublic) {
-        return null;
-      }
-      final requested = Uri.encodeQueryComponent(state.uri.toString());
-      return '/ingresar?desde=$requested';
-    }
-
-    if (isPublic) {
-      final requested = state.uri.queryParameters['desde'];
-      return requested == null || requested.isEmpty ? '/' : requested;
-    }
-
-    return null;
-  }
-
   @override
   void dispose() {
     _router.dispose();
@@ -165,15 +74,9 @@ class _AggAppState extends State<AggApp> {
     final auth = _authViewModel;
     return MultiProvider(
       providers: [
-        Provider<RegisterMovementUseCase>(
-          create: (_) => RegisterMovementUseCase(widget.movementRepository),
-        ),
-        Provider<GetMovementsUseCase>(
-          create: (_) => GetMovementsUseCase(widget.movementRepository),
-        ),
-        ChangeNotifierProvider<MovementsViewModel>(
-          create: (context) =>
-              MovementsViewModel(context.read<GetMovementsUseCase>())..load(),
+        ...buildAggProviders(
+          movementRepository: widget.movementRepository,
+          remoteClient: widget.remoteClient ?? const UnavailableRemoteClient(),
         ),
         if (auth != null) ChangeNotifierProvider<AuthViewModel>.value(value: auth),
       ],
