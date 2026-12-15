@@ -12,6 +12,9 @@ import 'features/history/presentation/pages/history_page.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/home/presentation/view_models/home_view_model.dart';
 import 'features/movements/presentation/pages/movements_page.dart';
+import 'features/more/presentation/pages/accounts_page.dart';
+import 'features/more/presentation/pages/categories_page.dart';
+import 'features/more/presentation/pages/monthly_summary_page.dart';
 import 'features/movements/presentation/pages/register_movement_page.dart';
 import 'features/shell/presentation/agg_shell.dart';
 import 'features/shell/presentation/pages/more_page.dart';
@@ -107,6 +110,26 @@ abstract final class AppRouter {
                       GoRoute(
                         path: '/mas',
                         builder: (context, state) => const MorePage(),
+                        routes: <RouteBase>[
+                          GoRoute(
+                            path: 'resumen',
+                            builder: (context, state) => MonthlySummaryPage(
+                              refreshListenable: historyRefresh,
+                            ),
+                          ),
+                          GoRoute(
+                            path: 'categorias',
+                            builder: (context, state) => CategoriesPage(
+                              refreshListenable: historyRefresh,
+                            ),
+                          ),
+                          GoRoute(
+                            path: 'cuentas',
+                            builder: (context, state) => AccountsPage(
+                              refreshListenable: historyRefresh,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

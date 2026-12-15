@@ -32,6 +32,7 @@ import 'features/movements/domain/use_cases/get_remote_movements_use_case.dart';
 import 'features/movements/domain/use_cases/register_movement_use_case.dart';
 import 'features/movements/domain/use_cases/register_remote_movement_use_case.dart';
 import 'features/movements/domain/use_cases/update_remote_movement_use_case.dart';
+import 'features/more/domain/use_cases/load_monthly_summary_use_case.dart';
 import 'features/movements/presentation/view_models/movements_view_model.dart';
 import 'features/transactions/domain/use_cases/create_transaction_account_use_case.dart';
 import 'features/transactions/domain/use_cases/create_transaction_category_use_case.dart';
@@ -184,6 +185,14 @@ List<SingleChildWidget> buildAggProviders({
     ),
     Provider<CompareMonthExpensesUseCase>(
       create: (_) => CompareMonthExpensesUseCase(),
+    ),
+    Provider<LoadMonthlySummaryUseCase>(
+      create: (context) => LoadMonthlySummaryUseCase(
+        movements: context.read<GetRemoteMovementsUseCase>(),
+        categories: context.read<CategoryRepository>(),
+        getMonthlySummary: context.read<GetMonthlySummaryUseCase>(),
+        compareMonthExpenses: context.read<CompareMonthExpensesUseCase>(),
+      ),
     ),
     Provider<LoadHomeDashboardUseCase>(
       create: (context) => LoadHomeDashboardUseCase(
