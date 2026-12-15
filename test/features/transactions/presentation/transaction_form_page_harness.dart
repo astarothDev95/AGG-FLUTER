@@ -1,5 +1,6 @@
 import 'package:agg/features/transactions/domain/use_cases/create_transaction_account_use_case.dart';
 import 'package:agg/features/transactions/domain/use_cases/create_transaction_category_use_case.dart';
+import 'package:agg/features/transactions/domain/models/saved_transaction.dart';
 import 'package:agg/features/transactions/domain/use_cases/load_transaction_form_use_case.dart';
 import 'package:agg/features/transactions/domain/use_cases/save_transaction_use_case.dart';
 import 'package:agg/features/transactions/presentation/pages/transaction_form_page.dart';
@@ -23,7 +24,7 @@ Future<TransactionFormTestApp> pumpTransactionForm(
   WidgetTester tester,
   TransactionFormHarness harness, {
   String? movementId,
-  VoidCallback? onSaved,
+  void Function(SavedTransaction)? onSaved,
   bool settle = true,
   ThemeData? theme,
   bool open = true,

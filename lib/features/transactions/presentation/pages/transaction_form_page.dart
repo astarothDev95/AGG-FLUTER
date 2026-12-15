@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../domain/models/saved_transaction.dart';
 import '../../domain/use_cases/create_transaction_account_use_case.dart';
 import '../../domain/use_cases/create_transaction_category_use_case.dart';
 import '../../domain/use_cases/load_transaction_form_use_case.dart';
@@ -20,8 +21,9 @@ class TransactionFormPage extends StatelessWidget {
   /// Id del movimiento en edición; nulo o vacío para alta.
   final String? movementId;
 
-  /// Aviso para recargar el inicio después de guardar con éxito.
-  final VoidCallback? onSaved;
+  /// Aviso con la transacción guardada (y el movimiento anterior si fue
+  /// edición) después de guardar con éxito.
+  final ValueChanged<SavedTransaction>? onSaved;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +43,7 @@ class TransactionFormPage extends StatelessWidget {
 class _TransactionFormView extends StatefulWidget {
   const _TransactionFormView({required this.onSaved});
 
-  final VoidCallback? onSaved;
+  final ValueChanged<SavedTransaction>? onSaved;
 
   @override
   State<_TransactionFormView> createState() => _TransactionFormViewState();
@@ -83,7 +85,10 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
     if (!mounted || !saved) {
       return;
     }
-    widget.onSaved?.call();
+    final savedTransaction = viewModel.lastSaved;
+    if (savedTransaction != null) {
+      widget.onSaved?.call(savedTransaction);
+    }
     final router = GoRouter.maybeOf(context);
     if (router != null && router.canPop()) {
       router.pop(true);

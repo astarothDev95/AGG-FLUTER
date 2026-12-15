@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:agg/core/remote/remote_failure.dart';
 import 'package:agg/features/categories/domain/entities/category.dart';
+import 'package:agg/features/transactions/domain/models/saved_transaction.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,10 +98,14 @@ void main() {
     final gate = Completer<void>();
     harness.movements.registerGate = gate;
     var savedCallbacks = 0;
+    final savedTransactions = <SavedTransaction>[];
     final app = await pumpTransactionForm(
       tester,
       harness,
-      onSaved: () => savedCallbacks++,
+      onSaved: (saved) {
+        savedCallbacks++;
+        savedTransactions.add(saved);
+      },
     );
     await fillValidForm(tester);
 
@@ -121,9 +126,48 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(savedCallbacks, 1);
+    expect(savedTransactions.single.movement.categoryId, 'e1');
+    expect(savedTransactions.single.previous, isNull);
     expect(app.results, <bool?>[true]);
     expect(find.byKey(const Key('open_transaction_form')), findsOneWidget);
     expect(find.text('Nueva transacción'), findsNothing);
     expect(harness.movements.registerCalls, hasLength(1));
+  });
+
+  testWidgets('en edición informa el movimiento guardado y el anterior',
+      (tester) async {
+    final harness = await _harness();
+    harness.movements.movements.add(
+      transactionMovement(
+        id: 'm9',
+        categoryId: 'e1',
+        type: CategoryType.expense,
+        cents: 1000,
+        accountId: 'a1',
+      ),
+    );
+    final savedTransactions = <SavedTransaction>[];
+    final app = await pumpTransactionForm(
+      tester,
+      harness,
+      movementId: 'm9',
+      onSaved: savedTransactions.add,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('transaction_amount_field')),
+      '20,50',
+    );
+    await tester.pumpAndSettle();
+    await ensureAndTap(
+      tester,
+      find.byKey(const Key('transaction_save_button')),
+    );
+
+    expect(savedTransactions, hasLength(1));
+    expect(savedTransactions.single.movement.id, 'm9');
+    expect(savedTransactions.single.movement.amount.cents, 2050);
+    expect(savedTransactions.single.previous?.amount.cents, 1000);
+    expect(app.results, <bool?>[true]);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
@@ -5,6 +6,9 @@ import 'core/remote/remote_client.dart';
 import 'core/remote/remote_failure.dart';
 import 'features/accounts/data/repositories/remote_account_repository.dart';
 import 'features/accounts/domain/repositories/account_repository.dart';
+import 'features/alerts/data/android_notification_port.dart';
+import 'features/alerts/domain/notification_port.dart';
+import 'features/alerts/domain/use_cases/notify_budget_alerts_use_case.dart';
 import 'features/budgets/data/repositories/remote_budget_repository.dart';
 import 'features/budgets/data/repositories/remote_savings_goal_repository.dart';
 import 'features/budgets/domain/repositories/budget_repository.dart';
@@ -18,6 +22,7 @@ import 'features/finance/domain/use_cases/build_dashboard_use_case.dart';
 import 'features/finance/domain/use_cases/calculate_budget_progress_use_case.dart';
 import 'features/finance/domain/use_cases/calculate_savings_goal_progress_use_case.dart';
 import 'features/finance/domain/use_cases/compare_month_expenses_use_case.dart';
+import 'features/finance/domain/use_cases/evaluate_budget_alerts_use_case.dart';
 import 'features/finance/domain/use_cases/get_monthly_summary_use_case.dart';
 import 'features/history/domain/use_cases/delete_history_movement_use_case.dart';
 import 'features/history/domain/use_cases/load_history_use_case.dart';
@@ -152,6 +157,23 @@ List<SingleChildWidget> buildAggProviders({
     ),
     Provider<CalculateBudgetProgressUseCase>(
       create: (_) => CalculateBudgetProgressUseCase(),
+    ),
+    Provider<EvaluateBudgetAlertsUseCase>(
+      create: (_) => EvaluateBudgetAlertsUseCase(),
+    ),
+    Provider<NotificationPort>(
+      create: (_) => AndroidNotificationPort(
+        FlutterLocalNotificationsPlugin(),
+      ),
+    ),
+    Provider<NotifyBudgetAlertsUseCase>(
+      create: (context) => NotifyBudgetAlertsUseCase(
+        budgets: context.read<BudgetRepository>(),
+        categories: context.read<CategoryRepository>(),
+        movements: context.read<GetRemoteMovementsUseCase>(),
+        evaluate: context.read<EvaluateBudgetAlertsUseCase>(),
+        notifications: context.read<NotificationPort>(),
+      ),
     ),
     Provider<CalculateSavingsGoalProgressUseCase>(
       create: (_) => CalculateSavingsGoalProgressUseCase(),

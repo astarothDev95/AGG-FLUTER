@@ -4,10 +4,12 @@ import 'package:agg/features/categories/domain/category_ordering.dart';
 import 'package:agg/features/categories/domain/entities/category.dart';
 import 'package:agg/features/finance/domain/failures/invalid_money_exception.dart';
 import 'package:agg/features/finance/domain/values/money.dart';
+import 'package:agg/features/movements/domain/entities/registered_movement.dart';
 import 'package:agg/features/movements/domain/values/calendar_date.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../../domain/failures/transaction_form_load_exception.dart';
+import '../../domain/models/saved_transaction.dart';
 import '../../domain/use_cases/create_transaction_account_use_case.dart';
 import '../../domain/use_cases/create_transaction_category_use_case.dart';
 import '../../domain/use_cases/load_transaction_form_use_case.dart';
@@ -55,6 +57,8 @@ class TransactionFormViewModel extends ChangeNotifier {
   bool _isCreatingCategory = false;
   bool _isCreatingAccount = false;
   bool _isDisposed = false;
+  RegisteredMovement? _existingMovement;
+  SavedTransaction? _lastSaved;
 
   TransactionFormStatus get status => _status;
   String? get loadErrorMessage => _loadErrorMessage;
@@ -73,6 +77,7 @@ class TransactionFormViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
   bool get isCreatingCategory => _isCreatingCategory;
   bool get isCreatingAccount => _isCreatingAccount;
+  SavedTransaction? get lastSaved => _lastSaved;
   bool get isBusy => _isSaving || _isCreatingCategory || _isCreatingAccount;
   bool get isEditing =>
       _movementId != null && _movementId.trim().isNotEmpty;
@@ -119,6 +124,8 @@ class TransactionFormViewModel extends ChangeNotifier {
       _accounts = result.accounts;
       _usageByCategoryId = result.usageByCategoryId;
       final existing = result.existingMovement;
+      _existingMovement = existing;
+      _lastSaved = null;
       if (existing != null) {
         _type = existing.type;
         _amount = existing.amount.format();
@@ -227,10 +234,12 @@ class TransactionFormViewModel extends ChangeNotifier {
     }
     _isSaving = true;
     _errorMessage = null;
+    _lastSaved = null;
     _notify();
     try {
       final trimmed = _description.trim();
-      await _saveUseCase(
+      final previous = isEditing ? _existingMovement : null;
+      final savedMovement = await _saveUseCase(
         id: isEditing ? _movementId!.trim() : null,
         amount: parsed.format(),
         accountId: _accountId!,
@@ -238,6 +247,11 @@ class TransactionFormViewModel extends ChangeNotifier {
         type: _type,
         description: trimmed.isEmpty ? null : trimmed,
         date: CalendarDate.fromDateTime(_date),
+      );
+      _existingMovement = savedMovement;
+      _lastSaved = SavedTransaction(
+        movement: savedMovement,
+        previous: previous,
       );
       _isSaving = false;
       _notify();

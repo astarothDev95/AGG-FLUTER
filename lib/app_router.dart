@@ -1,7 +1,8 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'features/alerts/domain/use_cases/notify_budget_alerts_use_case.dart';
 import 'features/auth/domain/entities/auth_session.dart';
 import 'features/auth/presentation/pages/auth_restore_page.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
@@ -169,9 +170,19 @@ abstract final class AppRouter {
   }) =>
       TransactionFormPage(
         movementId: movementId,
-        onSaved: () {
-          context.read<HomeViewModel>().load();
+        onSaved: (saved) async {
+          final home = context.read<HomeViewModel>();
+          final notifyAlerts = context.read<NotifyBudgetAlertsUseCase>();
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          home.load();
           historyRefresh.value++;
+          final outcome = await notifyAlerts(saved);
+          final message = outcome.message;
+          if (message == null || messenger == null || !messenger.mounted) {
+            return;
+          }
+          messenger.hideCurrentSnackBar();
+          messenger.showSnackBar(SnackBar(content: Text(message)));
         },
       );
 
