@@ -93,7 +93,7 @@ void main() {
 
     await tester.tap(find.text('Presupuesto'));
     await tester.pumpAndSettle();
-    expect(find.text('Esta sección se está construyendo.'), findsOneWidget);
+    expect(find.text('Presupuesto mensual'), findsOneWidget);
 
     // Ir al formulario y volver no cambia la pestaña seleccionada.
     await tester.tap(find.bySemanticsLabel('Nueva transacción'));
@@ -101,7 +101,7 @@ void main() {
     expect(find.text('Nueva transacción'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Esta sección se está construyendo.'), findsOneWidget);
+    expect(find.text('Presupuesto mensual'), findsOneWidget);
 
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
@@ -125,7 +125,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Cerrar sesión'), findsOneWidget);
-    expect(find.text('Esta sección se está construyendo.'), findsNothing);
+    expect(find.text('Presupuesto mensual'), findsNothing);
   });
 
   testWidgets(
@@ -134,7 +134,7 @@ void main() {
     final routes = <String, String>{
       '/inicio': 'Hola, Usuario 👋',
       '/historial': 'Todavía no hay transacciones.',
-      '/presupuesto': 'Esta sección se está construyendo.',
+      '/presupuesto': 'Presupuesto mensual',
       '/mas': 'Cerrar sesión',
     };
 
@@ -171,7 +171,7 @@ void main() {
 
     await _goTo(tester, '/presupuesto');
     expect(find.byType(SignInPage), findsOneWidget);
-    expect(find.text('Esta sección se está construyendo.'), findsNothing);
+    expect(find.text('Presupuesto mensual'), findsNothing);
   });
 
   testWidgets('la ruta raíz con sesión abre Inicio', (tester) async {

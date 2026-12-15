@@ -7,13 +7,13 @@ import 'features/auth/presentation/pages/auth_restore_page.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/auth/presentation/pages/sign_up_page.dart';
 import 'features/auth/presentation/view_models/auth_view_model.dart';
+import 'features/budgets/presentation/pages/budget_page.dart';
 import 'features/history/presentation/pages/history_page.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/home/presentation/view_models/home_view_model.dart';
 import 'features/movements/presentation/pages/movements_page.dart';
 import 'features/movements/presentation/pages/register_movement_page.dart';
 import 'features/shell/presentation/agg_shell.dart';
-import 'features/shell/presentation/pages/budget_placeholder_page.dart';
 import 'features/shell/presentation/pages/more_page.dart';
 import 'features/transactions/presentation/pages/transaction_form_page.dart';
 
@@ -96,8 +96,9 @@ abstract final class AppRouter {
                     routes: <RouteBase>[
                       GoRoute(
                         path: '/presupuesto',
-                        builder: (context, state) =>
-                            const BudgetPlaceholderPage(),
+                        builder: (context, state) => BudgetPage(
+                          refreshListenable: historyRefresh,
+                        ),
                       ),
                     ],
                   ),

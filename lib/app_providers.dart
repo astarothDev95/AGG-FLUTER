@@ -9,10 +9,16 @@ import 'features/budgets/data/repositories/remote_budget_repository.dart';
 import 'features/budgets/data/repositories/remote_savings_goal_repository.dart';
 import 'features/budgets/domain/repositories/budget_repository.dart';
 import 'features/budgets/domain/repositories/savings_goal_repository.dart';
+import 'features/budgets/presentation/use_cases/load_budget_page_data_use_case.dart';
+import 'features/budgets/presentation/use_cases/save_budget_limit_use_case.dart';
+import 'features/budgets/presentation/use_cases/save_savings_goal_use_case.dart';
 import 'features/categories/data/repositories/remote_category_repository.dart';
 import 'features/categories/domain/repositories/category_repository.dart';
 import 'features/finance/domain/use_cases/build_dashboard_use_case.dart';
+import 'features/finance/domain/use_cases/calculate_budget_progress_use_case.dart';
+import 'features/finance/domain/use_cases/calculate_savings_goal_progress_use_case.dart';
 import 'features/finance/domain/use_cases/compare_month_expenses_use_case.dart';
+import 'features/finance/domain/use_cases/get_monthly_summary_use_case.dart';
 import 'features/history/domain/use_cases/delete_history_movement_use_case.dart';
 import 'features/history/domain/use_cases/load_history_use_case.dart';
 import 'features/home/domain/use_cases/load_home_dashboard_use_case.dart';
@@ -142,6 +148,36 @@ List<SingleChildWidget> buildAggProviders({
     ),
     Provider<SavingsGoalRepository>(
       create: (_) => RemoteSavingsGoalRepository(remoteClient),
+    ),
+    Provider<CalculateBudgetProgressUseCase>(
+      create: (_) => CalculateBudgetProgressUseCase(),
+    ),
+    Provider<CalculateSavingsGoalProgressUseCase>(
+      create: (_) => CalculateSavingsGoalProgressUseCase(),
+    ),
+    Provider<GetMonthlySummaryUseCase>(
+      create: (_) => GetMonthlySummaryUseCase(),
+    ),
+    Provider<LoadBudgetPageDataUseCase>(
+      create: (context) => LoadBudgetPageDataUseCase(
+        budgetRepository: context.read<BudgetRepository>(),
+        savingsGoalRepository: context.read<SavingsGoalRepository>(),
+        categoryRepository: context.read<CategoryRepository>(),
+        getRemoteMovements: context.read<GetRemoteMovementsUseCase>(),
+        getMonthlySummary: context.read<GetMonthlySummaryUseCase>(),
+        calculateBudgetProgress:
+            context.read<CalculateBudgetProgressUseCase>(),
+        calculateSavingsGoalProgress:
+            context.read<CalculateSavingsGoalProgressUseCase>(),
+      ),
+    ),
+    Provider<SaveBudgetLimitUseCase>(
+      create: (context) =>
+          SaveBudgetLimitUseCase(context.read<BudgetRepository>()),
+    ),
+    Provider<SaveSavingsGoalUseCase>(
+      create: (context) =>
+          SaveSavingsGoalUseCase(context.read<SavingsGoalRepository>()),
     ),
     Provider<BuildDashboardUseCase>(
       create: (_) => BuildDashboardUseCase(),

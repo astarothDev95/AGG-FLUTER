@@ -40,7 +40,7 @@ class RoutingRemoteClient implements RemoteClient {
   ) async {
     final row = Map<String, Object?>.from(values);
     row['id'] = '$table-new-${_nextId++}';
-    if (table == 'movements') {
+    if (table == 'movements' || table == 'savings_goals') {
       row['created_at'] = DateTime.now().toUtc().toIso8601String();
     }
     rows.putIfAbsent(table, () => <Map<String, Object?>>[]).add(row);
