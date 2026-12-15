@@ -13,12 +13,16 @@ import 'features/categories/data/repositories/remote_category_repository.dart';
 import 'features/categories/domain/repositories/category_repository.dart';
 import 'features/finance/domain/use_cases/build_dashboard_use_case.dart';
 import 'features/finance/domain/use_cases/compare_month_expenses_use_case.dart';
+import 'features/history/domain/use_cases/delete_history_movement_use_case.dart';
+import 'features/history/domain/use_cases/load_history_use_case.dart';
 import 'features/home/domain/use_cases/load_home_dashboard_use_case.dart';
 import 'features/home/presentation/view_models/home_view_model.dart';
 import 'features/movements/data/repositories/remote_movement_repository.dart';
 import 'features/movements/domain/repositories/movement_repository.dart';
 import 'features/movements/domain/repositories/remote_movement_repository.dart';
+import 'features/movements/domain/use_cases/delete_remote_movement_use_case.dart';
 import 'features/movements/domain/use_cases/get_movements_use_case.dart';
+import 'features/movements/domain/use_cases/get_remote_movements_use_case.dart';
 import 'features/movements/domain/use_cases/register_movement_use_case.dart';
 import 'features/movements/domain/use_cases/register_remote_movement_use_case.dart';
 import 'features/movements/domain/use_cases/update_remote_movement_use_case.dart';
@@ -100,6 +104,25 @@ List<SingleChildWidget> buildAggProviders({
           context.read<RemoteMovementRepository>(),
         ),
         update: UpdateRemoteMovementUseCase(
+          context.read<RemoteMovementRepository>(),
+        ),
+      ),
+    ),
+    Provider<GetRemoteMovementsUseCase>(
+      create: (context) => GetRemoteMovementsUseCase(
+        context.read<RemoteMovementRepository>(),
+      ),
+    ),
+    Provider<LoadHistoryUseCase>(
+      create: (context) => LoadHistoryUseCase(
+        movements: context.read<GetRemoteMovementsUseCase>(),
+        categories: context.read<CategoryRepository>(),
+        accounts: context.read<AccountRepository>(),
+      ),
+    ),
+    Provider<DeleteHistoryMovementUseCase>(
+      create: (context) => DeleteHistoryMovementUseCase(
+        DeleteRemoteMovementUseCase(
           context.read<RemoteMovementRepository>(),
         ),
       ),

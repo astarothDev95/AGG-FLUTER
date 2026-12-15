@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import '../auth/doubles/auth_doubles.dart';
+import '../home/doubles/home_doubles.dart';
 
 const Key _emailField = Key('sign_in_email_field');
 const Key _passwordField = Key('sign_in_password_field');
@@ -18,6 +19,7 @@ Future<void> _pumpSignedIn(
     AggApp(
       movementRepository: FakeMovementRepository(),
       authRepository: auth,
+      remoteClient: FakeRemoteClient(),
     ),
   );
   await tester.pumpAndSettle();
@@ -31,6 +33,7 @@ Future<void> _pumpSignedOut(
     AggApp(
       movementRepository: FakeMovementRepository(),
       authRepository: auth,
+      remoteClient: FakeRemoteClient(),
     ),
   );
   await tester.pumpAndSettle();
@@ -102,7 +105,8 @@ void main() {
 
     await tester.tap(find.text('Historial'));
     await tester.pumpAndSettle();
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsOneWidget);
+    expect(find.text('Todavía no hay transacciones.'), findsOneWidget);
 
     await tester.tap(find.text('Más'));
     await tester.pumpAndSettle();
@@ -129,7 +133,7 @@ void main() {
       'pedido', (tester) async {
     final routes = <String, String>{
       '/inicio': 'Hola, Usuario 👋',
-      '/movimientos': 'Todavía no registraste movimientos.',
+      '/historial': 'Todavía no hay transacciones.',
       '/presupuesto': 'Esta sección se está construyendo.',
       '/mas': 'Cerrar sesión',
     };

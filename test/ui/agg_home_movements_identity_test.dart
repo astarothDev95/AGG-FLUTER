@@ -176,7 +176,8 @@ void main() {
 
       await tester.tap(find.text('Historial'));
       await tester.pumpAndSettle();
-      expect(find.text('Movimientos'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Historial'), findsOneWidget);
+      expect(find.text('Todavía no hay transacciones.'), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Nueva transacción'));
       await tester.pumpAndSettle();

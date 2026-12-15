@@ -7,6 +7,7 @@ import 'features/auth/presentation/pages/auth_restore_page.dart';
 import 'features/auth/presentation/pages/sign_in_page.dart';
 import 'features/auth/presentation/pages/sign_up_page.dart';
 import 'features/auth/presentation/view_models/auth_view_model.dart';
+import 'features/history/presentation/pages/history_page.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/home/presentation/view_models/home_view_model.dart';
 import 'features/movements/presentation/pages/movements_page.dart';
@@ -73,7 +74,7 @@ abstract final class AppRouter {
                             greetingName: auth.session?.displayName ??
                                 AuthSession.fallbackDisplayName,
                             onProfileTap: () => context.go('/mas'),
-                            onSeeAll: () => context.go('/movimientos'),
+                            onSeeAll: () => context.go('/historial'),
                           ),
                         ),
                       ),
@@ -82,8 +83,8 @@ abstract final class AppRouter {
                   StatefulShellBranch(
                     routes: <RouteBase>[
                       GoRoute(
-                        path: '/movimientos',
-                        builder: (context, state) => const MovementsPage(),
+                        path: '/historial',
+                        builder: (context, state) => _historyPage(context),
                       ),
                     ],
                   ),
@@ -111,6 +112,10 @@ abstract final class AppRouter {
                 builder: (context, state) => _transactionForm(context),
               ),
               GoRoute(
+                path: '/movimientos',
+                builder: (context, state) => const MovementsPage(),
+              ),
+              GoRoute(
                 path: '/transaccion/:id',
                 builder: (context, state) => _transactionForm(
                   context,
@@ -129,6 +134,12 @@ abstract final class AppRouter {
       TransactionFormPage(
         movementId: movementId,
         onSaved: () => context.read<HomeViewModel>().load(),
+      );
+
+  static Widget _historyPage(BuildContext context) => HistoryPage(
+        onEditMovement: (movementId) async =>
+            await context.push<bool>('/transaccion/$movementId') ?? false,
+        onDataChanged: () => context.read<HomeViewModel>().load(),
       );
 
   /// Guardián de rutas: sin sesión solo se llega a las pantallas de
