@@ -1,3 +1,6 @@
+import 'package:agg/features/categories/domain/entities/category.dart';
+import 'package:agg/features/finance/domain/values/money.dart';
+
 /// Un movimiento ya guardado en el servicio remoto (entidad transaccional, S3).
 ///
 /// Relaciona una cuenta y una categoría existentes por su identificador. El dueño
@@ -8,6 +11,8 @@ class RegisteredMovement {
     required this.id,
     required this.accountId,
     required this.categoryId,
+    required this.type,
+    this.description,
     required this.amount,
     required this.date,
   });
@@ -21,10 +26,16 @@ class RegisteredMovement {
   /// Categoría relacionada.
   final String categoryId;
 
-  /// Importe del movimiento; en el esquema se guarda como `numeric(12,2)`.
-  final double amount;
+  /// Ingreso o egreso; debe coincidir con el tipo de la categoría.
+  final CategoryType type;
 
-  /// Fecha del movimiento en hora local.
+  /// Descripción opcional; `null` cuando no se escribió.
+  final String? description;
+
+  /// Importe exacto del movimiento; en el esquema se guarda como `numeric(12,2)`.
+  final Money amount;
+
+  /// Fecha calendario local del movimiento (solo año, mes y día).
   final DateTime date;
 
   @override
@@ -34,14 +45,25 @@ class RegisteredMovement {
           other.id == id &&
           other.accountId == accountId &&
           other.categoryId == categoryId &&
+          other.type == type &&
+          other.description == description &&
           other.amount == amount &&
           other.date == date;
 
   @override
-  int get hashCode => Object.hash(id, accountId, categoryId, amount, date);
+  int get hashCode => Object.hash(
+        id,
+        accountId,
+        categoryId,
+        type,
+        description,
+        amount,
+        date,
+      );
 
   @override
   String toString() =>
       'RegisteredMovement(id: $id, accountId: $accountId, '
-      'categoryId: $categoryId, amount: $amount, date: $date)';
+      'categoryId: $categoryId, type: $type, description: $description, '
+      'amount: ${amount.format()}, date: $date)';
 }

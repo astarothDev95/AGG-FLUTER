@@ -1,4 +1,6 @@
 import 'package:agg/core/remote/remote_failure.dart';
+import 'package:agg/features/categories/domain/entities/category.dart';
+import 'package:agg/features/finance/domain/values/money.dart';
 import 'package:agg/features/movements/domain/entities/registered_movement.dart';
 import 'package:agg/features/movements/domain/repositories/remote_movement_repository.dart';
 import 'package:agg/features/movements/domain/use_cases/get_remote_movements_use_case.dart';
@@ -24,9 +26,27 @@ class _FakeRemoteMovementRepository implements RemoteMovementRepository {
   Future<RegisteredMovement> register({
     required String accountId,
     required String categoryId,
-    required double amount,
+    required CategoryType type,
+    required Money amount,
+    String? description,
     required DateTime date,
   }) =>
+      throw UnimplementedError('Este doble solo consulta movimientos.');
+
+  @override
+  Future<RegisteredMovement> updateById({
+    required String id,
+    required String accountId,
+    required String categoryId,
+    required CategoryType type,
+    required Money amount,
+    String? description,
+    required DateTime date,
+  }) =>
+      throw UnimplementedError('Este doble solo consulta movimientos.');
+
+  @override
+  Future<void> deleteById(String id) =>
       throw UnimplementedError('Este doble solo consulta movimientos.');
 }
 
@@ -44,7 +64,9 @@ void main() {
       id: 'm1',
       accountId: 'a1',
       categoryId: 'c1',
-      amount: 1500.5,
+      type: CategoryType.expense,
+      description: 'Almuerzo',
+      amount: const Money.fromCents(150050),
       date: DateTime(2024, 3, 15),
     );
     repository.result = <RegisteredMovement>[movement];
@@ -79,7 +101,8 @@ void main() {
           id: 'm1',
           accountId: 'a1',
           categoryId: 'c1',
-          amount: 10,
+          type: CategoryType.income,
+          amount: const Money.fromCents(1000),
           date: DateTime(2024, 3, 15),
         ),
       ];

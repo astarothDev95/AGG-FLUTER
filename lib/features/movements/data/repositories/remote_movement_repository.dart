@@ -1,7 +1,10 @@
 import 'package:agg/core/remote/remote_client.dart';
+import 'package:agg/features/categories/domain/entities/category.dart';
+import 'package:agg/features/finance/domain/values/money.dart';
 
 import '../../domain/entities/registered_movement.dart';
 import '../../domain/repositories/remote_movement_repository.dart';
+import '../../domain/values/calendar_date.dart';
 
 /// Implementación remota de [RemoteMovementRepository].
 class RemoteClientMovementRepository implements RemoteMovementRepository {
@@ -19,44 +22,125 @@ class RemoteClientMovementRepository implements RemoteMovementRepository {
       _table,
       sort: const RemoteSort('occurred_at', ascending: false),
     );
-    return rows.map(_toMovement).toList(growable: false);
+    final entries = rows.map(_toEntry).toList();
+    entries.sort((a, b) {
+      final byDate = b.movement.date.compareTo(a.movement.date);
+      if (byDate != 0) {
+        return byDate;
+      }
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    return entries
+        .map((entry) => entry.movement)
+        .toList(growable: false);
   }
 
   @override
   Future<RegisteredMovement> register({
     required String accountId,
     required String categoryId,
-    required double amount,
+    required CategoryType type,
+    required Money amount,
+    String? description,
     required DateTime date,
   }) async {
-    final row = await _client.insert(_table, <String, Object?>{
-      'account_id': accountId,
-      'category_id': categoryId,
-      // El esquema guarda el importe en `numeric(12,2)`: se envía como texto con
-      // dos decimales para no perder exactitud con un `double` intermedio.
-      'amount': amount.toStringAsFixed(2),
-      'occurred_at': date.toUtc().toIso8601String(),
-    });
+    final row = await _client.insert(
+      _table,
+      _values(
+        accountId: accountId,
+        categoryId: categoryId,
+        type: type,
+        description: description,
+        amount: amount,
+        date: date,
+      ),
+    );
     return _toMovement(row);
   }
 
-  /// Mapea una fila del servicio a la entidad; `user_id` y `created_at` no forman
-  /// parte de la entidad y se descartan acá.
+  @override
+  Future<RegisteredMovement> updateById({
+    required String id,
+    required String accountId,
+    required String categoryId,
+    required CategoryType type,
+    required Money amount,
+    String? description,
+    required DateTime date,
+  }) async {
+    final row = await _client.updateById(
+      _table,
+      id,
+      _values(
+        accountId: accountId,
+        categoryId: categoryId,
+        type: type,
+        description: description,
+        amount: amount,
+        date: date,
+      ),
+    );
+    return _toMovement(row);
+  }
+
+  @override
+  Future<void> deleteById(String id) => _client.deleteById(_table, id);
+
+  /// Columnas que se envían al crear o actualizar. `user_id` lo resuelve el
+  /// servicio con `auth.uid()` y nunca viaja en la fila.
+  static Map<String, Object?> _values({
+    required String accountId,
+    required String categoryId,
+    required CategoryType type,
+    required String? description,
+    required Money amount,
+    required DateTime date,
+  }) =>
+      <String, Object?>{
+        'account_id': accountId,
+        'category_id': categoryId,
+        'type': type.wireValue,
+        'description': description,
+        // El esquema guarda `numeric(12,2)`: viaja como texto exacto con dos
+        // decimales, nunca como `double`.
+        'amount': amount.format(),
+        'occurred_at': CalendarDate.toWireInstant(date),
+      };
+
+  static _MovementEntry _toEntry(Map<String, Object?> row) => _MovementEntry(
+        movement: _toMovement(row),
+        createdAt: DateTime.parse(row['created_at']! as String),
+      );
+
+  /// Mapea una fila del servicio a la entidad; `user_id` y `created_at` se
+  /// descartan acá (este último solo ordena la lista).
   static RegisteredMovement _toMovement(Map<String, Object?> row) =>
       RegisteredMovement(
         id: row['id']! as String,
         accountId: row['account_id']! as String,
         categoryId: row['category_id']! as String,
+        type: CategoryType.fromWire(row['type']),
+        description: row['description'] as String?,
         amount: _amount(row['amount']),
-        date: DateTime.parse(row['occurred_at']! as String).toLocal(),
+        date: CalendarDate.fromWireInstant(row['occurred_at']),
       );
 
-  /// El servicio entrega el `numeric` como número JSON; un valor de otro tipo
-  /// indica una fila ilegible, no un importe cero.
-  static double _amount(Object? value) {
+  /// El servicio entrega el `numeric` como número JSON o texto; se convierte al
+  /// [Money] exacto sin pasar por aritmética de punto flotante.
+  static Money _amount(Object? value) {
+    if (value is String) {
+      return Money.parse(value);
+    }
     if (value is num) {
-      return value.toDouble();
+      return Money.parse(value.toStringAsFixed(2));
     }
     throw FormatException('Importe ilegible en la fila del movimiento.', value);
   }
+}
+
+class _MovementEntry {
+  const _MovementEntry({required this.movement, required this.createdAt});
+
+  final RegisteredMovement movement;
+  final DateTime createdAt;
 }
