@@ -8,6 +8,7 @@ import '../use_cases/save_budget_limit_use_case.dart';
 import '../use_cases/save_savings_goal_use_case.dart';
 import '../view_models/budget_messages.dart';
 import '../view_models/budget_view_model.dart';
+import '../widgets/budget_adaptive_layout.dart';
 import '../widgets/budget_category_section.dart';
 import '../widgets/budget_general_card.dart';
 import '../widgets/budget_goal_dialog.dart';
@@ -145,37 +146,28 @@ class _BudgetViewState extends State<_BudgetView> {
       return const BudgetLoadingView();
     }
     final busy = viewModel.isBusy;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          BudgetTabs(
-            onGoalTap: _openGoalDialog,
-            enabled: !busy,
-          ),
-          const SizedBox(height: 14),
-          BudgetGeneralCard(
-            limit: data.generalLimit,
-            progress: data.generalProgress,
-            saving: viewModel.isSavingLimit,
-            onEdit: () => _openLimitDialog(null),
-          ),
-          const SizedBox(height: 16),
-          BudgetCategorySection(
-            data: data,
-            saving: viewModel.isSavingLimit,
-            onAdd: () => _openLimitDialog(null),
-            onEditCategory: (categoryId) => _openLimitDialog(categoryId),
-          ),
-          const SizedBox(height: 16),
-          BudgetSavingsGoalCard(
-            name: data.goalName,
-            progress: data.goalProgress,
-            saving: viewModel.isSavingGoal,
-            onEdit: _openGoalDialog,
-          ),
-        ],
+    return BudgetAdaptiveLayout(
+      tabs: BudgetTabs(
+        onGoalTap: _openGoalDialog,
+        enabled: !busy,
+      ),
+      generalCard: BudgetGeneralCard(
+        limit: data.generalLimit,
+        progress: data.generalProgress,
+        saving: viewModel.isSavingLimit,
+        onEdit: () => _openLimitDialog(null),
+      ),
+      categorySection: BudgetCategorySection(
+        data: data,
+        saving: viewModel.isSavingLimit,
+        onAdd: () => _openLimitDialog(null),
+        onEditCategory: (categoryId) => _openLimitDialog(categoryId),
+      ),
+      savingsCard: BudgetSavingsGoalCard(
+        name: data.goalName,
+        progress: data.goalProgress,
+        saving: viewModel.isSavingGoal,
+        onEdit: _openGoalDialog,
       ),
     );
   }
