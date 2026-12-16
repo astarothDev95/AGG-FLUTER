@@ -1,3 +1,4 @@
+import 'package:agg/ui/adaptive/agg_breakpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -123,12 +124,27 @@ class _TransactionFormViewState extends State<_TransactionFormView> {
                   TransactionFormMessages.loadFailure,
               onRetry: viewModel.load,
             ),
-          TransactionFormStatus.data => TransactionFormBody(
-              viewModel: viewModel,
-              onNewCategory: _openNewCategory,
-              onNewAccount: _openNewAccount,
-              onPickDate: _pickDate,
-              onSave: _save,
+          TransactionFormStatus.data => AggAdaptiveBuilder(
+              builder: (context, size) {
+                final body = TransactionFormBody(
+                  viewModel: viewModel,
+                  onNewCategory: _openNewCategory,
+                  onNewAccount: _openNewAccount,
+                  onPickDate: _pickDate,
+                  onSave: _save,
+                );
+                if (size == AggWindowSize.compact) {
+                  return body;
+                }
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    key: const Key('transaction_form_wide_column'),
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: SizedBox(width: double.infinity, child: body),
+                  ),
+                );
+              },
             ),
         },
       ),

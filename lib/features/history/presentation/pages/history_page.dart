@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:agg/ui/adaptive/agg_breakpoints.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -307,31 +308,47 @@ class _HistoryViewState extends State<_HistoryView> {
             message: viewModel.errorMessage ?? HistoryMessages.loadError,
             onRetry: viewModel.load,
           ),
-        HistoryStatus.data || HistoryStatus.empty => Column(
-            children: <Widget>[
-              HistoryFilterBar(
-                type: viewModel.filter.type,
-                categoryName: categoryName,
-                from: viewModel.filter.from,
-                to: viewModel.filter.to,
-                hasFilters: viewModel.hasFilters,
-                onType: viewModel.setType,
-                onDateFilter: () => _openDateRangeDialog(viewModel),
-                onCategoryFilter: () => _openCategoryDialog(viewModel),
-                onClearFilters: viewModel.clearFilters,
-              ),
-              Expanded(
-                child: viewModel.isEmpty
-                    ? HistoryEmptyView(message: viewModel.emptyMessage)
-                    : HistoryListView(
-                        months: viewModel.months,
-                        categoryFor: viewModel.categoryFor,
-                        accountFor: viewModel.accountFor,
-                        onEdit: _openEdit,
-                        onDelete: _requestDelete,
-                      ),
-              ),
-            ],
+        HistoryStatus.data || HistoryStatus.empty =>
+          AggAdaptiveBuilder(
+            builder: (context, size) {
+              final content = Column(
+                children: <Widget>[
+                  HistoryFilterBar(
+                    type: viewModel.filter.type,
+                    categoryName: categoryName,
+                    from: viewModel.filter.from,
+                    to: viewModel.filter.to,
+                    hasFilters: viewModel.hasFilters,
+                    onType: viewModel.setType,
+                    onDateFilter: () => _openDateRangeDialog(viewModel),
+                    onCategoryFilter: () => _openCategoryDialog(viewModel),
+                    onClearFilters: viewModel.clearFilters,
+                  ),
+                  Expanded(
+                    child: viewModel.isEmpty
+                        ? HistoryEmptyView(message: viewModel.emptyMessage)
+                        : HistoryListView(
+                            months: viewModel.months,
+                            categoryFor: viewModel.categoryFor,
+                            accountFor: viewModel.accountFor,
+                            onEdit: _openEdit,
+                            onDelete: _requestDelete,
+                          ),
+                  ),
+                ],
+              );
+              if (size == AggWindowSize.compact) {
+                return content;
+              }
+              return Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  key: const Key('history_wide_column'),
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: SizedBox(width: double.infinity, child: content),
+                ),
+              );
+            },
           ),
       },
     );
