@@ -1,17 +1,19 @@
 # Plan de migración de AGG a Flutter para Android
 
-Documento de planificación. Describe la migración de AGG a una aplicación Flutter para Android
-con Clean Architecture y MVVM, y separa explícitamente **lo que corresponde a la etapa actual**
-del trabajo **previsto para la etapa siguiente**.
+Documento de planificación y estado. Describe la migración de AGG a una aplicación Flutter para
+Android con Clean Architecture y MVVM, conserva el historial de la etapa local y documenta la etapa
+remota entregada.
 
-**Estado general:** la etapa local (fases F1–F3) está **entregada** y verificada con los comandos de la
-sección 9. La etapa de autenticación y datos remotos (fase F4) **no está iniciada en código**; su
-planificación quedó registrada el 2026-12-07 en `odd/tasks/agg-remote.md` (resumen en la sección
-4.1) con el servicio remoto ya elegido. Cada sección indica a qué etapa pertenece lo descrito.
+**Estado general:** la etapa local (fases F1–F3) quedó **entregada** y luego **reemplazada** por la
+etapa remota (fase F4), que está **entregada**: la app es Flutter Android con Clean Architecture y
+MVVM, autenticación Supabase, categorías y cuentas como entidades maestras, movimientos
+transaccionales, presupuestos y una meta de ahorro en Supabase, todo con RLS. La última verificación
+en árbol limpio es sobre el commit `7c4692a` (sección 9.3); las secciones 9 y 9.1–9.2 conservan el
+historial de la etapa local. Cada sección indica qué etapa describe.
 
 ## 1. Contexto y fuentes
 
-- **Solicitud del usuario (etapa actual):** iniciar la app Flutter para Android con Clean
+- **Solicitud del usuario (etapa local, histórica):** iniciar la app Flutter para Android con Clean
   Architecture y MVVM usando `provider`, `ChangeNotifier` y `go_router`; primer flujo: registrar y
   consultar un movimiento asociado a una cuenta y una categoría; dejar autenticación y datos
   remotos para la etapa siguiente, sin simularlos como si ya funcionaran.
@@ -21,9 +23,12 @@ planificación quedó registrada el 2026-12-07 en `odd/tasks/agg-remote.md` (res
   `ChangeNotifier`, `ApiService` con `dio` (o SDK de Firebase/Supabase), y una rúbrica de
   evaluación. Se usa aquí **solo como contexto de la meta final**; no se copia como si fuera el
   alcance de esta etapa.
-- **Rama de trabajo:** `feature/agg-android`. Commits de la etapa: `9933986` (este plan, T1) y
-  `e8d7646` (app Flutter Android y flujo local de movimientos, T2). El DOCX de la cátedra sigue sin
-  versionar.
+- **Rama de trabajo:** `feature/agg-android`. Commits de la etapa local: `9933986` (este plan, T1)
+  y `e8d7646` (app Flutter Android y flujo local de movimientos, T2). Commits de la etapa remota y
+  de paridad (2026-12): `1ac1e3b`, `deef745`, `c5c2e45`, `db2aae1`, `7f23c06`, `3381afc`,
+  `d62180f`, `2916204`, `e0c7049`, `be876ce`, `5c3beb2`, `87ed253`, `e11409d`, `49e7e97`,
+  `0b64172`, `b79185d`, `58433f2`, `cfa380b`, `e2765da`, `6b7af08` y `7c4692a` (retiro del almacén
+  local y reglas de respaldo). El DOCX de la cátedra sigue sin versionar.
 
 No existe en el repositorio el código de la aplicación nativa previa: la "migración" se ejecuta
 como proyecto Flutter nuevo que reemplaza a esa app, no como conversión de fuentes existentes.
@@ -35,12 +40,14 @@ presentación, dominio y datos, con el estado de la interfaz gestionado por View
 (`ChangeNotifier`) entregados por `provider`, y la navegación centralizada en `go_router`.
 
 La meta final (DOCX) es una app con autenticación real y datos servidos por un servicio remoto. La
-etapa entregada construyó la base arquitectónica y el primer flujo de forma **local**, para no
-mezclar la puesta a punto del esqueleto con la integración remota.
+etapa local construyó la base arquitectónica y el primer flujo de forma **local**, para no mezclar
+la puesta a punto del esqueleto con la integración remota; después esa base local fue reemplazada
+por la etapa remota entregada (sección 4.2).
 
-## 3. Etapa actual: alcance entregado (local)
+## 3. Etapa local (histórica): alcance entregado y reemplazado
 
-Esta etapa está implementada y verificada (commit `e8d7646`). Lo que entrega:
+Contenido histórico de la etapa local (`e8d7646`), ya reemplazada: el almacén local fue retirado en
+`7c4692a` (sección 5) y los datos de negocio viven solo en Supabase (sección 4.2). Lo que entregó:
 
 - Proyecto Flutter `agg` con destino Android (`android/` presente, `pubspec.yaml` con `go_router`,
   `provider` y `shared_preferences`).
@@ -60,7 +67,7 @@ Esta etapa está implementada y verificada (commit `e8d7646`). Lo que entrega:
   «No se pudieron leer los movimientos guardados.»
 - **Respaldo del dispositivo:** los movimientos quedan excluidos de la copia de seguridad en la nube
   y de la transferencia directa entre dispositivos, en todas las versiones de Android que cubre la
-  app (sección 5.1).
+  app (histórico; estado actual en la sección 5.1).
 - Estados de interfaz del flujo: carga, datos, vacío y error.
 
 Fuera de alcance en esta etapa (no se implementa, no se simula):
@@ -72,33 +79,31 @@ Fuera de alcance en esta etapa (no se implementa, no se simula):
 - Cualquier indicación en la interfaz de que existe persistencia remota o de que los datos se
   sincronizan. No se usan servicios o repositorios simulados que aparenten éxito remoto.
 
-## 4. Trabajo previsto para la etapa siguiente (según el DOCX)
+## 4. Etapa remota (F4): entregada
 
-Se documenta aquí para que la etapa actual no cierre puertas y para no confundirlo con lo ya
-hecho. **Ninguno de estos puntos está implementado**: no hay autenticación, ni sesión, ni servicio
-remoto, ni llamadas de red en el código entregado.
+Requisitos del DOCX para la etapa siguiente. Quedaron implementados en la etapa remota y de paridad
+(alcance en la sección 4.2, adaptaciones en la 4.3); la planificación histórica se conserva en la
+sección 4.1.
 
-- **Interfaz y navegación:** pantallas mínimas de registro, inicio de sesión, consulta de las dos
-  entidades maestras, y registro y consulta de la entidad transaccional; `go_router` con rutas,
-  paso de parámetros y restricción de pantallas que requieren sesión válida.
-- **Autenticación y sesión:** autenticación real con API REST + JWT, Firebase o Supabase;
-  restauración de sesión con el token guardado de forma segura mediante `flutter_secure_storage`
-  (nunca en `shared_preferences`, nunca en el repositorio); cierre de sesión.
-- **Modelo y datos remotos:** al menos dos entidades maestras y una transaccional relacionada con
-  ambas; consulta de ambas maestras y registro y consulta de transacciones verificables en el
-  servicio remoto; `ApiService` centralizado (con `dio` en la opción REST, con `Future`,
-  `async/await`, JSON, encabezados de autenticación y manejo de errores HTTP).
-  En lo entregado, cuenta y categoría son **campos de texto** del movimiento, no entidades
-  maestras consultables: convertirlas en las dos entidades maestras es trabajo de esta fase.
-- **Arquitectura:** repositorio como abstracción sobre `ApiService` o el SDK remoto; el ViewModel
-  nunca hace solicitudes remotas por sí mismo, las dependencias se le inyectan por `provider`.
+- **Interfaz y navegación:** pantallas de registro (Sign up), inicio de sesión (Sign in), consulta
+  de las dos entidades maestras, y registro y consulta de la entidad transaccional; `go_router` con
+  rutas, paso de parámetros y restricción de pantallas que requieren sesión válida.
+- **Autenticación y sesión:** autenticación real con Supabase; restauración de sesión con el token
+  guardado de forma segura mediante `flutter_secure_storage` (nunca en `shared_preferences`, nunca
+  en el repositorio); cierre de sesión.
+- **Modelo y datos remotos:** dos entidades maestras (categorías y cuentas) y una transaccional
+  (movimientos) relacionada con ambas; consulta de ambas maestras y registro y consulta de
+  movimientos verificables en Supabase; acceso remoto centralizado en una abstracción sobre el SDK
+  de Supabase con `Future`, `async/await`, JSON y manejo de errores.
+- **Arquitectura:** repositorio como abstracción sobre el cliente remoto; el ViewModel nunca hace
+  solicitudes remotas por sí mismo; las dependencias se le inyectan por `provider`.
 - **Estado y errores:** estados de carga, datos, vacío y error en cada flujo relevante; aviso de
   fallos de red con opción de reintento.
-- **Restricción de persistencia:** la versión final **no** implementa base de datos local ni
-  sincronización diferida para datos de negocio. `shared_preferences` queda limitado a
-  preferencias no críticas (por ejemplo el tema visual).
+- **Restricción de persistencia:** la versión final no implementa base de datos local ni
+  sincronización diferida para datos de negocio. `shared_preferences` no guarda datos de negocio;
+  el SDK lo usa para el verificador PKCE y el token de sesión vive en `flutter_secure_storage`.
 
-### 4.1 Etapa remota (F4): planificación registrada
+### 4.1 Etapa remota (F4): planificación histórica registrada
 
 La planificación de esta etapa vive en `odd/tasks/agg-remote.md`. Ese documento contiene los
 requisitos de la cátedra citados textualmente (interfaz y navegación con rutas protegidas y
@@ -113,118 +118,175 @@ registro de decisiones. Este plan no duplica ese detalle: lo referencia.
   (`ApiService` equivalente) y del repositorio (secciones 4 y 7); la sesión se restaura desde
   almacenamiento seguro, nunca desde `shared_preferences`.
 - **Deuda a retirar, no base a extender:** el almacén de datos de negocio en `shared_preferences`
-  (`agg_movements_v1`) ya contradecía la restricción de la cátedra en la etapa entregada y debe
-  **eliminarse** en esta etapa (secciones 5 y 10); no se amplía, no se migra con sincronización
-  diferida y no se convierte en caché sin conexión.
-- **Sin cambios de código todavía:** esta etapa no tiene implementación, ni migraciones SQL en el
-  repositorio, ni cambios de `pubspec`, ni proyecto de Supabase creado.
+  (`agg_movements_v1`) ya contradecía la restricción de la cátedra en la etapa entregada. Quedó
+  **retirado** en el commit `7c4692a` (secciones 5 y 10); no se amplió, no se migró con
+  sincronización diferida y no se convirtió en caché sin conexión.
+- **Estado al planificar (histórico):** en ese momento no había implementación, ni migraciones SQL
+  en el repositorio, ni cambios de `pubspec`, ni proyecto de Supabase creado. Ese estado quedó
+  superado por la entrega descrita en la sección 4.2.
 
-## 5. Transición entre etapas: la persistencia local actual es provisional
+### 4.2 Alcance entregado en F4 y paridad
 
-La etapa entregada guarda los movimientos en el dispositivo, en `shared_preferences`, porque
-todavía no existe servicio remoto. Esto **no** es la arquitectura final y contradeciría la
-restricción del DOCX (nada de datos de negocio locales) si se mantuviera en la entrega final. Lo
-que ya está preparado para el cambio:
+La etapa local fue reemplazada; el almacén local de movimientos ya no existe. La app entregada:
 
-- La lectura y escritura local viven solo en `data` (`MovementLocalDataSource` +
-  `LocalMovementRepository`) detrás del contrato `MovementRepository` de `domain`; los ViewModels
-  y las vistas dependen del contrato, no de `shared_preferences`.
-- La interfaz no anuncia almacenamiento local: no hay textos de "guardado sin conexión" ni
-  "sincronizado", y no existe servicio simulado que aparente éxito remoto.
-- Pendiente en la etapa siguiente: retirar `shared_preferences` como almacén de datos de negocio,
-  reemplazar la implementación del repositorio por la remota y dejar `shared_preferences` solo para
-  preferencias no críticas.
+- Es Flutter para Android con Clean Architecture y MVVM, `provider`, `ChangeNotifier` y
+  `go_router`.
+- Tiene autenticación Supabase: registro (Sign up) con nombre, inicio de sesión (Sign in), cierre
+  de sesión (Sign out), restauración de sesión desde `flutter_secure_storage` (token de acceso y
+  refresco), rutas protegidas, estado de restauración y manejo de vencimiento de sesión.
+- Tiene dos entidades maestras (**categorías** y **cuentas**), la entidad transaccional
+  **movimientos** relacionada con ambas, **presupuestos** y **una meta de ahorro**, todo en Supabase
+  con RLS por `auth.uid()`.
+- Usa un shell de cuatro pestañas («Inicio», «Historial», «Presupuesto», «Más») con botón central
+  elevado `+`; incluye Home, formulario de transacción, historial con eliminación diferida y
+  «Deshacer», Presupuesto, Más (Resumen mensual, Categorías, Cuentas, Acerca de, Cerrar sesión) y
+  alertas de presupuesto con notificaciones Android (canal «Alertas de presupuesto»,
+  `POST_NOTIFICATIONS` en Android 13+).
+- No guarda datos de negocio locales; las reglas de respaldo excluyen
+  `sharedprefs:FlutterSharedPreferences.xml` y `sharedprefs:FlutterSecureStorage.xml` (sección 5.1).
 
-**Deuda explícita (registrada el 2026-12-07):** el almacén de negocio en `shared_preferences` es
-**deuda a retirar**, no una base sobre la que extender la etapa remota. Ninguna tarea de F4 lo
-reutiliza, lo amplía ni lo convierte en caché o sincronización diferida: su retiro es la tarea T6 de
-`odd/tasks/agg-remote.md` (especificación S7).
+### 4.3 Adaptaciones a la rúbrica registradas explícitamente
+
+- **Categorías y cuentas como entidades maestras:** la app original no tiene cuentas (usa una base
+  Room local sin autenticación); la rúbrica exige dos entidades maestras y relaciona la
+  transaccional con ambas. Por eso el formulario gana selector de cuenta y «Más» gana «Cuentas».
+- **Dinero `numeric(12,2)`:** la app original guarda centavos enteros; Supabase usa
+  `numeric(12,2)` y la app intercambia texto decimal exacto con dos decimales, nunca `float`.
+- **Datos solo en Supabase:** sin base de datos local de negocio, sin caché ni sincronización
+  diferida; el SDK usa `shared_preferences` para el verificador PKCE y la sesión va en
+  almacenamiento seguro.
+- **Cierre de sesión y «Cuentas» son agregados de la rúbrica:** no existen en la app original; no
+  se presentan como comportamiento original.
+- **Voseo en todos los textos:** el original mezcla voseo y tuteo; la app Flutter usa voseo.
+- **Mensaje de notificación:** no se copia el defecto del original que imprime el mes como nombre
+  de presupuesto; la notificación usa «mensual» o el nombre de la categoría.
+
+## 5. Transición entre etapas: la persistencia local fue retirada
+
+La etapa local (`e8d7646`) guardaba los movimientos en el dispositivo, en `shared_preferences`,
+porque todavía no existía servicio remoto. Eso contradecía la restricción del DOCX (nada de datos
+de negocio locales) y quedó **reemplazado**: el almacén local (`agg_movements_v1`,
+`MovementLocalDataSource`, `LocalMovementRepository` y su cableado en `main.dart`) se eliminó en
+`7c4692a`.
+
+Lo que se había preparado para el cambio (histórico):
+
+- La lectura y escritura local vivían solo en `data` detrás del contrato `MovementRepository` de
+  `domain`; los ViewModels y las vistas dependían del contrato, no de `shared_preferences`.
+- La interfaz no anunciaba almacenamiento local ni existió un servicio simulado que aparentara
+  éxito remoto.
+- El retiro efectivo: reemplazo por los repositorios remotos, eliminación de las pruebas del
+  almacén local y `shared_preferences` sin datos de negocio.
+
+**Estado actual:** no hay almacén de negocio local. `shared_preferences` permanece como
+dependencia directa de `pubspec.yaml` solo porque un test de widget de S13
+(`test/features/movements/presentation/movements_flow_test.dart`) importa
+`SharedPreferences.setMockInitialValues` para limpiar el verificador PKCE del SDK entre pruebas; no
+guarda datos de negocio.
 
 ### 5.1 Respaldo y transferencia entre dispositivos
 
-La pantalla de registro promete: «Los movimientos se guardan solo en este dispositivo. La
-sincronización remota llega en la próxima etapa.» Android, por su cuenta, puede copiar los datos
-privados de la app a la nube y transferirlos a otro dispositivo. Si los movimientos viajaran en esas
-copias, la promesa de la pantalla sería falsa.
-
-**Estado anterior a este cambio (comprobado):** el manifiesto no declaraba
+**Estado anterior a F5 (histórico, comprobado):** el manifiesto no declaraba
 `android:fullBackupContent` ni `android:dataExtractionRules`, y `android:allowBackup` no estaba
 definido, así que Android usaba su valor por defecto (`true`). Con esa configuración el archivo
-`shared_prefs/FlutterSharedPreferences.xml`, que contiene la clave `agg_movements_v1`, entraba en la
+`shared_prefs/FlutterSharedPreferences.xml`, que contenía la clave `agg_movements_v1`, entraba en la
 copia en la nube y en la transferencia entre dispositivos.
 
-**Configuración entregada:**
+**Configuración entregada en F5 (histórica, cuando el archivo contenía movimientos):**
 
 | Versión de Android | Mecanismo | Archivo | Efecto |
 | --- | --- | --- | --- |
-| 11 (API 30) y anteriores | `android:fullBackupContent` | `android/app/src/main/res/xml/backup_rules.xml` | excluye `sharedpref:FlutterSharedPreferences.xml`; en estas versiones la copia en la nube y la transferencia usan el mismo mecanismo |
-| 12 (API 31) y posteriores | `android:dataExtractionRules` | `android/app/src/main/res/xml/data_extraction_rules.xml` | excluye el mismo archivo en `<cloud-backup>` y en `<device-transfer>` |
+| 11 (API 30) y anteriores | `android:fullBackupContent` | `android/app/src/main/res/xml/backup_rules.xml` | excluía `sharedpref:FlutterSharedPreferences.xml`; en estas versiones la copia en la nube y la transferencia usan el mismo mecanismo |
+| 12 (API 31) y posteriores | `android:dataExtractionRules` | `android/app/src/main/res/xml/data_extraction_rules.xml` | excluía el mismo archivo en `<cloud-backup>` y en `<device-transfer>` |
+
+**Estado actual (commit `7c4692a`, S13):** sin datos de negocio locales, las reglas excluyen dos
+archivos en `<full-backup-content>` (Android 11 y anteriores) y en `<cloud-backup>` y
+`<device-transfer>` (Android 12+):
+
+- `sharedprefs:FlutterSharedPreferences.xml`: lo usa `supabase_flutter` para el verificador PKCE.
+- `sharedprefs:FlutterSecureStorage.xml`: lo usa `flutter_secure_storage` para la sesión de
+  Supabase (token de acceso y refresco).
 
 `android:allowBackup` sigue con su valor por defecto (`true`): no se apaga el respaldo de toda la
-app, se excluye solo el almacenamiento de movimientos.
+app, se excluyen los archivos de autenticación. La copia de seguridad de Android trabaja por
+archivo, no por clave; si en el futuro se guardan otras preferencias en esos archivos, quedan
+excluidas por la regla.
 
-**Alcance de la exclusión:** la copia de seguridad de Android trabaja por archivo, no por clave, así
-que se excluye el archivo completo de `SharedPreferences` heredadas (`shared_preferences_android`
-lo llama `SHARED_PREFERENCES_NAME = "FlutterSharedPreferences"`; la app usa
-`SharedPreferences.getInstance()` en `main.dart`). Hoy ese archivo solo contiene los movimientos. Si
-más adelante se guardan preferencias no críticas con la misma API, también quedarían fuera del
-respaldo: en ese caso corresponde un archivo aparte o la migración a `SharedPreferencesAsync`
-(DataStore), que obliga a revisar la ruta de la regla.
-
-**Comprobación empaquetada** (sección 9.1): el manifiesto fusionado del APK de depuración declara
-ambos atributos, apuntan a `xml/backup_rules` y `xml/data_extraction_rules`, y ambos recursos viajan
-en el APK con las exclusiones.
+**Comprobación de política:** `test/android/backup_policy_test.dart` lee los archivos reales de
+`android/` y verifica las exclusiones actuales; se actualizó en `7c4692a`. La comprobación
+empaquetada con `aapt2` de la sección 9.1 corresponde a la entrega histórica de F5.
 
 ## 6. Decisiones
 
-El usuario no nombró estas decisiones; se listan con su estado real.
+El usuario no nombró estas decisiones; se listan con su estado real. La etapa local quedó
+reemplazada por F4 (sección 4.2).
 
-Resueltas al entregar la etapa local (vigentes mientras dure esta etapa, revisables en F4):
+Resueltas en la etapa local (históricas, superadas por F4):
 
 1. **Persistencia local:** `shared_preferences` con la lista de movimientos serializada como JSON
    bajo la clave `agg_movements_v1`. Suficiente para el flujo local; **inaceptable** como almacén
-   de datos de negocio en la entrega final según el DOCX (sección 5).
+   de datos de negocio en la entrega final según el DOCX (sección 5). Retirada en `7c4692a`.
 2. **Campos del movimiento:** importe (`double`), fecha (`DateTime`), cuenta (`String`) y categoría
-   (`String`), con validación de importe/cuenta/categoría en el caso de uso
-   (`InvalidMovementException`).
+   (`String`), con validación en el caso de uso (`InvalidMovementException`). Superada en F4:
+   importe decimal exacto (`numeric(12,2)`) y cuenta/categoría como entidades maestras.
 
-Estado de las decisiones de F4 (ninguna bloquea la etapa entregada):
+Resueltas en F4 y paridad:
 
 3. **Proveedor remoto:** **resuelto** el 2026-12-07 por el usuario — **Supabase** («más rápido, sin
-   backend propio»). Ya no es una decisión abierta; queda registrada en `odd/tasks/agg-remote.md`
-   (S6) y en la sección 4.1.
-4. **Entidades maestras:** atributos y relaciones de cuenta y categoría cuando dejen de ser texto
-   plano; operaciones exigidas por el DOCX (consulta de ambas maestras).
-5. **Moneda y datos adicionales** del movimiento (tipo, nota, identificadores) y su validación.
+   backend propio»). Registrada en `odd/tasks/agg-remote.md` (S6) y en la sección 4.1.
+4. **Entidades maestras:** resueltas como **categorías** y **cuentas** (S14); los **movimientos**
+   son la entidad transaccional relacionada con ambas; hay **presupuestos** y **una meta de
+   ahorro**.
+5. **Moneda y datos adicionales:** importes `numeric(12,2)` con `check (amount > 0)` y texto
+   decimal exacto de dos decimales en la app (S15); el movimiento tiene tipo, descripción opcional,
+   cuenta, categoría y fecha; los umbrales de presupuesto usan aritmética entera exacta.
+6. **Agregados de la rúbrica:** cierre de sesión y «Cuentas» (S11, S14); se documentan como
+   agregados, no como comportamiento de la app original.
+7. **Voseo:** todos los textos de la app Flutter usan voseo; el original mezclaba voseo y tuteo.
+8. **Mensaje de notificación:** no se copia el defecto original (mes impreso como nombre de
+   presupuesto); se usa «mensual» o el nombre de la categoría.
+
+Punto abierto de la entrega:
+
+9. **Nombre/URL del repositorio en el enunciado:** las instrucciones generales piden un repositorio
+   diferente para el trabajo, mientras que la sección 5 pide la URL del mismo repositorio de la
+   primera etapa; sigue sin decidirse con el usuario. No se inventa ni se escribe una URL.
 
 ## 7. Organización del código
 
-Estructura **entregada**, por funcionalidad con las tres capas separadas:
+Estructura **entregada**, por funcionalidad con las capas separadas (la estructura local de la
+etapa anterior fue retirada en `7c4692a`):
 
 ```
 lib/
-  main.dart                  # arranque: construye SharedPreferences y el repositorio local
-  app.dart                   # MaterialApp.router, MultiProvider (provider), rutas go_router
+  main.dart                  # arranque: Supabase.initialize con sesión en almacenamiento seguro
+  app.dart                   # MaterialApp.router, MultiProvider, tema y router
+  app_providers.dart         # inyección de ViewModels y repositorios remotos
+  app_router.dart            # rutas, guardián de sesión, shell de 4 pestañas, subrutas de Más
+  core/
+    config/supabase_config.dart        # URL y clave por --dart-define, fuera del repo
+    remote/{remote_client,remote_failure,supabase_remote_client}.dart
   features/
-    movements/
-      domain/
-        entities/movement.dart
-        failures/invalid_movement_exception.dart
-        repositories/movement_repository.dart
-        use_cases/{register,get}_movements_use_case.dart
-      data/
-        models/movement_model.dart
-        datasources/movement_local_data_source.dart   # shared_preferences + JSON
-        repositories/local_movement_repository.dart
-      presentation/
-        pages/{movements,register_movement}_page.dart
-        view_models/{movements,register_movement}_view_model.dart
+    accounts/{data,domain}             # entidad maestra cuenta
+    alerts/{data,domain}               # alertas de presupuesto y notificaciones Android
+    auth/{data,domain,presentation}    # sesión Supabase en almacenamiento seguro
+    budgets/{data,domain,presentation} # presupuestos y meta de ahorro
+    categories/{data,domain}           # entidad maestra categoría
+    finance/domain                     # reglas y cálculos exactos (dinero, dashboard, alertas)
+    history/{domain,presentation}      # historial, filtros y eliminación diferida
+    home/{domain,presentation}         # Home
+    more/{domain,presentation}         # Resumen mensual, Categorías, Cuentas, Acerca de
+    movements/{data,domain}            # movimientos remotos
+    shell/presentation                 # shell de 4 pestañas y pestaña Más
+    transactions/{domain,presentation} # formulario de transacción
+  ui/                                  # tema, marca y barra de la identidad AGG
 ```
 
 Reglas de dependencia respetadas: `presentation` → `domain`; `data` → `domain`; `domain` sin
-dependencias de Flutter ni de `data`. Los ViewModels dependen de casos de uso de `domain`; solo
-`main.dart` conoce la implementación concreta del repositorio. F4 añade `data/remote` (ApiService +
-repositorio remoto) sin tocar `presentation`.
+dependencias de Flutter ni de `data`. Los ViewModels (`ChangeNotifier` entregados por `provider`)
+dependen de casos de uso y contratos; `main.dart`/`app.dart` son la raíz de composición y el único
+lugar que conoce Supabase; `go_router` centraliza rutas y el guardián de sesión; no hay almacén
+local de datos de negocio.
 
 ## 8. Fases de trabajo
 
@@ -232,14 +294,16 @@ repositorio remoto) sin tocar `presentation`.
 | --- | --- | --- |
 | F0 | Especificación de la tarea y este plan de migración | **Entregada** — `9933986`; prosa, sin prueba automática (Especificación S1) |
 | F1 | Esqueleto del proyecto Flutter Android, `go_router`, `provider`, tema y estructura de capas | **Entregada** — `e8d7646` |
-| F2 | Flujo local de movimientos: movimiento con cuenta y categoría, registro y consulta, ViewModels y estados | **Entregada** — `e8d7646` (persistencia `shared_preferences`/JSON) |
-| F3 | Pruebas del flujo por la interfaz pública y verificación base | **Entregada** — 18 pruebas; resultados en la sección 9 |
-| F4 | Etapa siguiente: autenticación real, servicio remoto, entidades maestras, sesión protegida y retiro de la persistencia local de negocio | **No iniciada en código** — planificada el 2026-12-07 en `odd/tasks/agg-remote.md`; servicio elegido: Supabase |
-| F5 | Respaldo: exclusión del almacenamiento de movimientos de la copia en la nube y de la transferencia entre dispositivos | **Entregada** — reglas de respaldo por versión de Android (sección 5.1) y 4 pruebas de política (secciones 9.1) |
+| F2 | Flujo local de movimientos: movimiento con cuenta y categoría, registro y consulta, ViewModels y estados | **Entregada** — `e8d7646` (persistencia `shared_preferences`/JSON; retirada en `7c4692a`) |
+| F3 | Pruebas del flujo por la interfaz pública y verificación base | **Entregada** — 18 pruebas; resultados históricos en la sección 9 |
+| F4 | Autenticación real, servicio remoto, entidades maestras, sesión protegida, presupuestos, meta de ahorro y retiro de la persistencia local de negocio | **Entregada** — commits `1ac1e3b`, `deef745`, `c5c2e45`, `be876ce`, `5c3beb2`, `87ed253`, `e11409d`, `49e7e97`, `0b64172`, `b79185d`, `58433f2`, `cfa380b`, `e2765da`, `6b7af08`, `7c4692a`; servicio: Supabase |
+| F5 | Respaldo: exclusión de los archivos de autenticación de la copia en la nube y de la transferencia entre dispositivos | **Entregada** — reglas de respaldo por versión de Android actualizadas en `7c4692a` (sección 5.1); prueba de política actualizada |
+| F6 | Paridad funcional con la app original y adaptaciones de rúbrica (`odd/tasks/agg-parity.md`) | **Entregada** — migración `2916204`, dominio `e0c7049`, commits de paridad hasta `7c4692a`; verificación final en la sección 9.3 |
 
-## 9. Verificación de la etapa local
+## 9. Verificación de la etapa local (histórica)
 
-Comandos ejecutados desde la raíz del repositorio al entregar T2, con su resultado observado:
+Comandos ejecutados desde la raíz del repositorio al entregar T2, con su resultado observado. El
+estado final de verificación está en la sección 9.3:
 
 | Comando | Resultado observado |
 | --- | --- |
@@ -277,7 +341,9 @@ observado:
 Las pruebas de `test/android/backup_policy_test.dart` leen los archivos reales de `android/` y
 resuelven el nombre del archivo de preferencias desde el paquete `shared_preferences_android`
 instalado (`.dart_tool/package_config.json`), para que la exclusión apunte al archivo que la app
-escribe de verdad y no a un nombre copiado a mano en el test.
+escribe de verdad y no a un nombre copiado a mano en el test. En `7c4692a` la prueba se amplió a
+`FlutterSecureStorage.xml`; el volcado `aapt2` registrado arriba corresponde a la verificación
+histórica de F5.
 
 ### 9.2 Ejecución en emulador (registrada)
 
@@ -286,28 +352,103 @@ Prueba manual en el emulador `medium_phone`: se registró un movimiento de **123
 la consulta mostró **exactamente una fila, con los mismos datos**. Es una ejecución previa,
 registrada aquí; actualizar este documento no la repitió.
 
-## 10. Riesgos y puntos de atención
+### 9.3 Verificación de la etapa remota y de paridad (commit `7c4692a`)
 
-- **Persistencia local vs. requisito final:** si la implementación local sobrevive a la etapa
-  siguiente, incumple la restricción del DOCX (sin base de datos local de datos de negocio).
-- **Aparentar funciones inexistentes:** cualquier texto, estado o servicio simulado que sugiera
-  autenticación, sincronización o datos remotos es un incumplimiento explícito de la solicitud.
-- **Fuga de capas:** si una vista o un ViewModel accede directamente al almacenamiento o al futuro
-  `ApiService`, la migración a remoto deja de ser un cambio localizado.
-- **`shared_preferences` con datos de negocio:** es la deuda principal de la etapa entregada
-  frente al DOCX. Si F4 no la retira, la entrega final incumple la restricción de "sin datos de
-  negocio locales".
-- **Cuenta y categoría como texto:** hoy no existen como entidades maestras consultables, que es
-  un requisito explícito de la rúbrica; F4 debe introducirlas.
-- **Sin ejecución en dispositivo:** el flujo está cubierto por pruebas y compila. La única ejecución
-  manual registrada es la del emulador `medium_phone` (sección 9.2), con un movimiento de 123,45;
-  no se repitió en otras versiones de Android ni en un dispositivo físico.
-- **Entorno de compilación Android:** el build depende del SDK/NDK instalados. En la entrega se
-  necesitó instalar `ndk/28.2.13676358`; en una máquina distinta puede faltar y el build fallará
+Verificación final en árbol limpio sobre el commit `7c4692a`, con su resultado observado:
+
+| Comando | Resultado observado |
+| --- | --- |
+| `flutter analyze` | «No issues found!». |
+| `flutter test` | 437 pruebas, todas aprobadas. |
+| `flutter build apk --debug` | APK de depuración generado (176 MB). |
+
+Comprobaciones manuales en dispositivo físico (Galaxy S25 Ultra por USB):
+
+- Alta, edición, eliminación y «Deshacer» de transacciones; refresco del historial tras guardar.
+- Presupuestos y meta de ahorro; categorías; rechazo al eliminar una cuenta en uso; resumen
+  mensual; «Acerca de».
+- Notificaciones de presupuesto al 80 % y 100 % y solicitud del permiso de notificaciones en
+  Android 13+.
+
+Migración remota:
+
+- `supabase/migrations/20261214_parity.sql` se ejecutó dos veces sobre un PostgreSQL 16 descartable
+  con la sonda de 18 aserciones `supabase/tests/parity_probe.sql`, y se aplicó una vez en el
+  proyecto real desde el SQL Editor.
+
+**No verificado (registrado tal cual):**
+
+- Aislamiento real entre dos usuarios contra el proyecto Supabase real: solo se probó la sonda en
+  PostgreSQL y el rechazo de escrituras anónimas.
+- Restauración desde una copia de seguridad en la nube.
+- Otras versiones de Android u otros dispositivos distintos del Galaxy S25 Ultra.
+- La pantalla negra vista una vez en el teléfono tras inactividad sigue sin explicación: se hizo
+  un intento de reproducción posterior (app dejada 2 minutos en segundo plano y reabierta con
+  capturas a 1 y 6 segundos): se renderizó normalmente, capturas de 164 KB, y no se reprodujo;
+  el caso original (app abierta e inactiva en primer plano) no se intentó, por lo que sigue sin
+  explicación.
+- «Deshacer» falló una vez en el teléfono y no se pudo reproducir después; se endureció y quedó
+  cubierto con pruebas (`58433f2`).
+- Los datos locales de la app anterior no se migraron a Supabase.
+- No hay prueba de interfaz contra el servicio real en CI (las pruebas usan dobles).
+
+## 10. Riesgos y puntos abiertos (estado actual)
+
+Retirados con la etapa remota: el almacén local de negocio (`7c4692a`), el uso de
+`shared_preferences` para datos de negocio y la falta de cuenta/categoría como entidades maestras.
+
+Puntos abiertos:
+
+- **Aislamiento multiusuario no verificado contra el proyecto real:** solo se probó la sonda en
+  PostgreSQL y el rechazo de escrituras anónimas; no se ejecutó una prueba real de dos usuarios
+  contra Supabase.
+- **Respaldo no verificado de extremo a extremo:** no se restauró desde una copia en la nube; la
+  política se comprueba de forma estática sobre los archivos y pruebas.
+- **Otros dispositivos y versiones:** las pruebas manuales se hicieron solo en un Galaxy S25 Ultra
+  por USB; no se probó en otras versiones de Android ni en otros equipos.
+- **Pantalla negra sin explicación:** se vio una vez en el teléfono tras inactividad y no se
+  reprodujo con causa conocida.
+- **«Deshacer» falló una vez en el teléfono:** no se pudo reproducir después; el caso se endureció
+  y quedó cubierto con pruebas (`58433f2`).
+- **Datos locales anteriores:** los datos de la app anterior no se migraron a Supabase.
+- **Sin prueba de interfaz contra el servicio real en CI:** las pruebas usan dobles; no hay CI que
+  ejecute la UI contra Supabase.
+- **Conflicto de repositorio en el enunciado:** las instrucciones generales piden un repositorio
+  diferente y la sección 5 pide la URL del mismo repositorio de la primera etapa; queda sin
+  decidir por el humano. No se escribe una URL inventada.
+- **`shared_preferences` como dependencia directa:** se mantiene en `pubspec.yaml` solo porque un
+  test de widget de S13 (`test/features/movements/presentation/movements_flow_test.dart`) importa
+  `SharedPreferences.setMockInitialValues`; no se usa para datos de negocio.
+- **Voseo/tuteo mezclado en el original:** decisión aplicada: voseo en todos los textos de la app
+  Flutter.
+- **Entorno de compilación Android:** el build depende del SDK/NDK instalados. En la entrega local
+  se necesitó instalar `ndk/28.2.13676358`; en una máquina distinta puede faltar y el build fallará
   hasta instalarlo. Un fallo de entorno se reporta como tal, no como éxito.
-- **Respaldo verificado de forma estática:** la política se comprueba sobre los archivos del
-  proyecto y sobre el APK empaquetado (manifiesto fusionado y recursos compilados), no ejecutando
-  una copia real en la nube ni una transferencia entre dispositivos. Si se cambia la API de
-  preferencias (por ejemplo a `SharedPreferencesAsync`/DataStore) o se guardan otras preferencias en
-  el mismo archivo, la exclusión deja de cubrir el caso sin que falle el build: la prueba de
-  política es la que lo detecta.
+- **URL y clave de Supabase fuera del repositorio:** se pasan con `--dart-define` en la compilación
+  (`SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`); no se escriben valores en el repositorio ni en la
+  documentación.
+
+## 11. Cómo ejecutar
+
+Desde la raíz del repositorio:
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug \
+  --dart-define=SUPABASE_URL=<tu-url> \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<tu-clave-publicable>
+```
+
+Los valores reales de URL y clave publicable no se guardan en el repositorio: se pasan en la
+compilación con `--dart-define` (aquí solo hay marcadores de posición).
+
+Base remota:
+
+1. Aplicar una vez `supabase/migrations/20261214_parity.sql` en el SQL Editor de Supabase.
+2. Verificar la migración sobre un PostgreSQL descartable con
+   `supabase/tests/parity_probe.sql`, usando el comando Docker de su encabezado
+   (`postgres:16-alpine`, montaje de solo lectura del repositorio y `psql` con
+   `ON_ERROR_STOP=1`); en Git Bash de Windows se usa el montaje con ruta Windows y un puerto libre
+   indicado allí.

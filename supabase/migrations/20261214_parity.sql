@@ -26,9 +26,10 @@
 -- Importes: todas las columnas de dinero son numeric(12,2), nunca float/double
 -- (S15): decimal exacto con 2 decimales, sin error de redondeo binario.
 --
--- Este archivo no se ejecutó contra Supabase: se verificó por lectura y por
--- comprobación de idempotencia de cada sentencia. No contiene credenciales ni
--- conexión. El humano lo ejecuta una vez en el SQL Editor de Supabase.
+-- Este archivo se ejecutó dos veces sobre un PostgreSQL 16 descartable con la
+-- sonda `supabase/tests/parity_probe.sql` (18 aserciones aprobadas) y se aplicó
+-- una vez en el proyecto real de Supabase desde el SQL Editor. No contiene
+-- credenciales ni conexión.
 
 begin;
 
