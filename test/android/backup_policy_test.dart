@@ -3,12 +3,19 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Verifica la política de respaldo Android de los movimientos.
+/// Verifica la política de respaldo Android de los archivos de autenticación.
 ///
-/// La pantalla de registro promete que «los movimientos se guardan solo en este
-/// dispositivo». Android puede copiar los datos de la app a la nube y
-/// transferirlos a otro dispositivo, así que la configuración empaquetada debe
-/// excluir el almacenamiento de movimientos en todas las versiones:
+/// Los datos de negocio ya no viven en el dispositivo (S13), pero la app sí
+/// guarda estado de autenticación en dos archivos de `SharedPreferences`:
+///
+/// * `FlutterSharedPreferences.xml`: lo usa `supabase_flutter` para guardar su
+///   verificador PKCE.
+/// * El archivo de `flutter_secure_storage` (`FlutterSecureStorage.xml` por
+///   defecto): guarda el token de sesión de Supabase.
+///
+/// Android puede copiar los datos de la app a la nube y transferirlos a otro
+/// dispositivo, así que la configuración empaquetada debe excluir ambos
+/// archivos en todas las versiones:
 ///
 /// * Android 11 (API 30) y anteriores: `android:fullBackupContent`.
 /// * Android 12 (API 31) y posteriores: `android:dataExtractionRules`, con
@@ -64,28 +71,31 @@ void main() {
     return match!.group(1)!;
   }
 
-  /// Nombre del archivo de `SharedPreferences` que escribe la app.
-  ///
-  /// `main.dart` usa `SharedPreferences.getInstance()`, la API heredada, y el
-  /// plugin `shared_preferences_android` guarda esos valores en un archivo
-  /// cuyo nombre declara él mismo. El test lo resuelve desde el paquete
-  /// instalado para que la exclusión apunte al archivo real.
-  String movementsPreferencesFile() {
+  /// Raíz del paquete resuelto desde `.dart_tool/package_config.json`.
+  Uri packageRoot(String name) {
     final packageConfig = jsonDecode(
       readProjectFile('.dart_tool/package_config.json'),
     ) as Map<String, dynamic>;
     final packages = (packageConfig['packages'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
     final plugin = packages.firstWhere(
-      (entry) => entry['name'] == 'shared_preferences_android',
+      (entry) => entry['name'] == name,
       orElse: () => throw StateError(
-        'No se pudo resolver shared_preferences_android desde '
-        '.dart_tool/package_config.json.',
+        'No se pudo resolver $name desde .dart_tool/package_config.json.',
       ),
     );
-    final root = Uri.parse('${plugin['rootUri']}/');
+    return Uri.parse('${plugin['rootUri']}/');
+  }
+
+  /// Nombre del archivo de `SharedPreferences` que usa `supabase_flutter`
+  /// para su verificador PKCE.
+  ///
+  /// El plugin `shared_preferences_android` declara el nombre del archivo; el
+  /// test lo resuelve desde el paquete instalado para que la exclusión apunte
+  /// al archivo real.
+  String supabasePreferencesFile() {
     final source = File.fromUri(
-      root.resolve(
+      packageRoot('shared_preferences_android').resolve(
         'android/src/main/kotlin/io/flutter/plugins/sharedpreferences/'
         'SharedPreferencesPlugin.kt',
       ),
@@ -98,6 +108,27 @@ void main() {
       isNotNull,
       reason: 'shared_preferences_android ya no declara '
           'SHARED_PREFERENCES_NAME; revisar la política de respaldo.',
+    );
+    return '$name.xml';
+  }
+
+  /// Nombre del archivo de `SharedPreferences` que usa `flutter_secure_storage`
+  /// para el token de sesión.
+  String secureStoragePreferencesFile() {
+    final source = File.fromUri(
+      packageRoot('flutter_secure_storage').resolve(
+        'android/src/main/java/com/it_nomads/fluttersecurestorage/'
+        'FlutterSecureStorageConfig.java',
+      ),
+    ).readAsStringSync();
+    final name = RegExp(r'DEFAULT_PREF_NAME\s*=\s*"([^"]+)"')
+        .firstMatch(source)
+        ?.group(1);
+    expect(
+      name,
+      isNotNull,
+      reason: 'flutter_secure_storage ya no declara DEFAULT_PREF_NAME; '
+          'revisar la política de respaldo.',
     );
     return '$name.xml';
   }
@@ -121,33 +152,59 @@ void main() {
     );
   });
 
-  test('la copia en la nube excluye el almacenamiento de movimientos', () {
-    final preferencesFile = movementsPreferencesFile();
+  test('la copia en la nube excluye el verificador PKCE y el token de sesión',
+      () {
+    final pkceFile = supabasePreferencesFile();
+    final sessionFile = secureStoragePreferencesFile();
 
     final legacy = excludes(readProjectFile(fullBackupRulesPath));
     expect(
       legacy,
-      contains('sharedpref:$preferencesFile'),
-      reason: 'Android 11 y anteriores copiarían $preferencesFile a la nube.',
+      contains('sharedpref:$pkceFile'),
+      reason: 'Android 11 y anteriores copiarían $pkceFile (verificador PKCE) '
+          'a la nube.',
+    );
+    expect(
+      legacy,
+      contains('sharedpref:$sessionFile'),
+      reason: 'Android 11 y anteriores copiarían $sessionFile (token de sesión) '
+          'a la nube.',
     );
 
     final modern = readProjectFile(dataExtractionRulesPath);
+    final cloudBackup = excludes(section(modern, 'cloud-backup'));
     expect(
-      excludes(section(modern, 'cloud-backup')),
-      contains('sharedpref:$preferencesFile'),
-      reason: 'Android 12 y posteriores copiarían $preferencesFile a la nube.',
+      cloudBackup,
+      contains('sharedpref:$pkceFile'),
+      reason: 'Android 12 y posteriores copiarían $pkceFile (verificador PKCE) '
+          'a la nube.',
+    );
+    expect(
+      cloudBackup,
+      contains('sharedpref:$sessionFile'),
+      reason: 'Android 12 y posteriores copiarían $sessionFile (token de '
+          'sesión) a la nube.',
     );
   });
 
-  test('la transferencia entre dispositivos excluye los movimientos', () {
-    final preferencesFile = movementsPreferencesFile();
+  test('la transferencia entre dispositivos excluye el verificador PKCE y el '
+      'token de sesión', () {
+    final pkceFile = supabasePreferencesFile();
+    final sessionFile = secureStoragePreferencesFile();
     final modern = readProjectFile(dataExtractionRulesPath);
+    final transfer = excludes(section(modern, 'device-transfer'));
 
     expect(
-      excludes(section(modern, 'device-transfer')),
-      contains('sharedpref:$preferencesFile'),
-      reason: 'La transferencia directa copiaría $preferencesFile a otro '
-          'dispositivo.',
+      transfer,
+      contains('sharedpref:$pkceFile'),
+      reason: 'La transferencia directa copiaría $pkceFile (verificador PKCE) '
+          'a otro dispositivo.',
+    );
+    expect(
+      transfer,
+      contains('sharedpref:$sessionFile'),
+      reason: 'La transferencia directa copiaría $sessionFile (token de sesión) '
+          'a otro dispositivo.',
     );
   });
 

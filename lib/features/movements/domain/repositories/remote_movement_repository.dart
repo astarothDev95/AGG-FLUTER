@@ -4,9 +4,6 @@ import 'package:agg/features/finance/domain/values/money.dart';
 import '../entities/registered_movement.dart';
 
 /// Registro y consulta de movimientos en el servicio remoto (S3).
-///
-/// Es el contrato del repositorio remoto; la etapa local sigue usando
-/// `MovementRepository` hasta que T11 retire el almacenamiento en el dispositivo.
 abstract interface class RemoteMovementRepository {
   /// Registra un movimiento relacionado con una cuenta y una categoría existentes
   /// y devuelve el movimiento tal como quedó guardado.

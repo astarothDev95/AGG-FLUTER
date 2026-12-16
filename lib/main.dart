@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
@@ -7,8 +6,6 @@ import 'core/config/supabase_config.dart';
 import 'core/remote/supabase_remote_client.dart';
 import 'features/auth/data/repositories/supabase_auth_repository.dart';
 import 'features/auth/data/session/secure_session_storage.dart';
-import 'features/movements/data/datasources/movement_local_data_source.dart';
-import 'features/movements/data/repositories/local_movement_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,12 +30,8 @@ Future<void> main() async {
     ),
   );
 
-  final preferences = await SharedPreferences.getInstance();
   runApp(
     AggApp(
-      movementRepository: LocalMovementRepository(
-        MovementLocalDataSource(preferences),
-      ),
       authRepository: SupabaseAuthRepository(supabase.client),
       remoteClient: SupabaseRemoteClient(supabase.client),
     ),

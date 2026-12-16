@@ -74,7 +74,6 @@ MoreRemoteClient _client({required DateTime now}) => MoreRemoteClient(
 Future<void> _pump(WidgetTester tester, MoreRemoteClient client) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
       remoteClient: client,
     ),

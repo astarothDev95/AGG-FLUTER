@@ -41,7 +41,6 @@ Future<void> _pumpSignedIn(
 ) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
       remoteClient: client,
     ),
@@ -108,6 +107,17 @@ void main() {
     expect(find.text('Nuevo movimiento'), findsNothing);
   });
 
+  testWidgets('la ruta heredada /movimientos redirige al historial remoto',
+      (tester) async {
+    final client = _client();
+    await _pumpSignedIn(tester, client);
+
+    await _goTo(tester, '/movimientos');
+
+    expect(find.widgetWithText(AppBar, 'Historial'), findsOneWidget);
+    expect(find.text('Todavía no hay transacciones.'), findsOneWidget);
+  });
+
   testWidgets('la ruta /transaccion/:id edita el movimiento por id',
       (tester) async {
     final client = _client(withMovement: true);
@@ -126,7 +136,6 @@ void main() {
     final auth = FakeAuthRepository()..signInResponses.add(testSession);
     await tester.pumpWidget(
       AggApp(
-        movementRepository: FakeMovementRepository(),
         authRepository: auth,
         remoteClient: _client(),
       ),

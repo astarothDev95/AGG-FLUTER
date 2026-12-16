@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:agg/features/auth/domain/entities/auth_session.dart';
 import 'package:agg/features/auth/domain/repositories/auth_repository.dart';
-import 'package:agg/features/movements/domain/entities/movement.dart';
-import 'package:agg/features/movements/domain/repositories/movement_repository.dart';
 
 /// Sesión de prueba usada por los dobles.
 const AuthSession testSession = AuthSession(
@@ -125,16 +123,3 @@ class FakeAuthRepository implements AuthRepository {
   }
 }
 
-/// Doble de [MovementRepository] para montar la app sin tocar el dispositivo.
-class FakeMovementRepository implements MovementRepository {
-  final List<Movement> movements = <Movement>[];
-
-  @override
-  Future<List<Movement>> getAll() async =>
-      List<Movement>.unmodifiable(movements);
-
-  @override
-  Future<void> save(Movement movement) async {
-    movements.add(movement);
-  }
-}

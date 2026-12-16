@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../features/auth/doubles/auth_doubles.dart';
+import '../features/home/doubles/home_doubles.dart';
 
 const Color _aggGreen = Color(0xFF1E8E4E);
 const String _aggTagline = 'Finanzas simples, grandes decisiones';
@@ -24,8 +25,8 @@ class _PendingRestoreAuthRepository extends FakeAuthRepository {
 Future<void> _pump(WidgetTester tester, FakeAuthRepository auth) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: auth,
+      remoteClient: FakeRemoteClient(),
     ),
   );
   await tester.pumpAndSettle();
@@ -66,8 +67,8 @@ void main() {
     final auth = _PendingRestoreAuthRepository();
     await tester.pumpWidget(
       AggApp(
-        movementRepository: FakeMovementRepository(),
         authRepository: auth,
+        remoteClient: FakeRemoteClient(),
       ),
     );
     await tester.pump();

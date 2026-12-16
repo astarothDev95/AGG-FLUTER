@@ -1,7 +1,5 @@
 import 'package:agg/app.dart';
 import 'package:agg/core/remote/remote_failure.dart';
-import 'package:agg/features/movements/domain/entities/movement.dart';
-import 'package:agg/features/movements/domain/repositories/movement_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,20 +7,6 @@ import '../features/auth/doubles/auth_doubles.dart';
 import '../features/home/doubles/home_doubles.dart';
 
 const Key _toggleAmounts = Key('home_toggle_amounts');
-const Key _saveMovement = Key('save_movement_button');
-
-Movement _movement({
-  String account = 'Caja de ahorro',
-  String category = 'Comida',
-  double amount = 1500.50,
-  DateTime? date,
-}) =>
-    Movement(
-      amount: amount,
-      date: date ?? DateTime(2026, 10, 15),
-      account: account,
-      category: category,
-    );
 
 FakeRemoteClient _homeRemoteClient() {
   final now = DateTime.now();
@@ -58,21 +42,8 @@ Future<void> _pumpSignedIn(
 }) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
       remoteClient: remoteClient ?? _homeRemoteClient(),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-Future<void> _pumpLocal(
-  WidgetTester tester, {
-  MovementRepository? repository,
-}) async {
-  await tester.pumpWidget(
-    AggApp(
-      movementRepository: repository ?? FakeMovementRepository(),
     ),
   );
   await tester.pumpAndSettle();
@@ -186,94 +157,4 @@ void main() {
     });
   });
 
-  group('Historial de movimientos con identidad AGG original', () {
-    testWidgets('estado vacío honesto y sin filtros no funcionales',
-        (tester) async {
-      await _pumpLocal(tester);
-
-      expect(find.text('Movimientos'), findsOneWidget);
-      expect(find.text('Todavía no registraste movimientos.'), findsOneWidget);
-      expect(find.text('Ingresos'), findsNothing);
-      expect(find.text('Egresos'), findsNothing);
-      expect(find.text('Presupuesto'), findsNothing);
-      expect(find.text('Más'), findsNothing);
-      expect(find.text('Registrar movimiento'), findsOneWidget);
-    });
-
-    testWidgets('filas con insignia de categoría, cuenta, fecha y monto',
-        (tester) async {
-      await _pumpLocal(
-        tester,
-        repository: FakeMovementRepository()
-          ..movements.addAll(<Movement>[
-            _movement(category: 'Comida', amount: 1500.50),
-            _movement(
-              account: 'Tarjeta',
-              category: 'Transporte',
-              amount: 200.25,
-              date: DateTime(2026, 9, 2),
-            ),
-          ]),
-      );
-
-      expect(find.text('Movimientos'), findsOneWidget);
-      expect(find.text('Caja de ahorro · Comida'), findsOneWidget);
-      expect(find.text(r'$ 1500.50'), findsOneWidget);
-      expect(find.text('Tarjeta · Transporte'), findsOneWidget);
-      expect(find.text(r'$ 200.25'), findsOneWidget);
-
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('movement_row_0')),
-          matching: find.byIcon(Icons.restaurant_rounded),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('movement_row_1')),
-          matching: find.byIcon(Icons.directions_car_rounded),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Inicio'), findsNothing);
-    });
-  });
-
-  group('Formulario de registro con identidad AGG original', () {
-    testWidgets('campos, etiquetas y botón siguen el estilo de la app original',
-        (tester) async {
-      await _pumpLocal(tester);
-      await tester.tap(find.text('Registrar movimiento'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Nuevo movimiento'), findsOneWidget);
-      expect(find.text('Monto'), findsOneWidget);
-      expect(find.text('Cuenta'), findsOneWidget);
-      expect(find.text('Categoría'), findsOneWidget);
-      expect(
-        find.text(
-          'Los movimientos se guardan solo en este dispositivo. '
-          'La sincronización remota llega en la próxima etapa.',
-        ),
-        findsOneWidget,
-      );
-
-      final amountField = tester.widget<TextField>(
-        find.byKey(const Key('movement_amount_field')),
-      );
-      expect(amountField.decoration!.filled, isTrue);
-      expect(amountField.decoration!.prefixText, r'$ ');
-      expect(amountField.decoration!.hintText, '0,00');
-      final border = amountField.decoration!.border! as OutlineInputBorder;
-      expect(border.borderRadius, BorderRadius.circular(12));
-
-      final saveButton = tester.widget<FilledButton>(
-        find.byKey(_saveMovement),
-      );
-      expect(saveButton.onPressed, isNotNull);
-      final appBar = tester.widget<AppBar>(find.byType(AppBar));
-      expect(appBar.centerTitle, isTrue);
-    });
-  });
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../home/doubles/home_doubles.dart';
 import '../doubles/auth_doubles.dart';
 
 const Key _signInEmailField = Key('sign_in_email_field');
@@ -23,8 +24,8 @@ const Key _signOutButton = Key('sign_out_button');
 Future<void> pumpApp(WidgetTester tester, FakeAuthRepository auth) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: auth,
+      remoteClient: FakeRemoteClient(),
     ),
   );
   await tester.pumpAndSettle();
@@ -52,12 +53,12 @@ void main() {
     await pumpApp(tester, FakeAuthRepository());
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
 
     await goTo(tester, '/movimientos');
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
   });
 
   testWidgets('después de iniciar sesión vuelve a la ruta pedida',
@@ -68,7 +69,7 @@ void main() {
 
     await signIn(tester);
 
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsNothing);
     expect(auth.signInCalls, 1);
   });
@@ -289,7 +290,7 @@ void main() {
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(find.text('Inicio'), findsNothing);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
   });
 
   testWidgets('cierra la sesión y vuelve al inicio de sesión', (tester) async {

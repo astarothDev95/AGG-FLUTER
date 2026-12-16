@@ -36,7 +36,6 @@ void main() {
 
     await tester.pumpWidget(
       AggApp(
-        movementRepository: FakeMovementRepository(),
         authRepository: FakeAuthRepository(
           session: const AuthSession(
             userId: 'u1',

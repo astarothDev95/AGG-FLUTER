@@ -4,17 +4,23 @@
 
   Desde Android 12, android:fullBackupContent ya no se usa: estas reglas
   separan la copia en la nube de la transferencia directa entre dispositivos.
-  Ambas deben excluir el almacenamiento de movimientos para cumplir la promesa
-  de la pantalla de registro («solo en este dispositivo»).
+  Los datos de negocio viven solo en Supabase (S13), pero la app guarda estado
+  de autenticación en dos archivos de SharedPreferences:
 
-  shared_preferences guarda los movimientos en
-  shared_prefs/FlutterSharedPreferences.xml; la exclusión es por archivo.
+  * shared_prefs/FlutterSharedPreferences.xml: verificador PKCE de
+    supabase_flutter.
+  * shared_prefs/FlutterSecureStorage.xml: token de sesión de
+    flutter_secure_storage.
+
+  Ambas secciones excluyen los dos archivos para que no salgan del dispositivo.
 -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="FlutterSharedPreferences.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FlutterSharedPreferences.xml" />
+        <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
     </device-transfer>
 </data-extraction-rules>

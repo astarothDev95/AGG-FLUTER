@@ -23,7 +23,6 @@ Future<void> _pumpMore(
 }) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
       remoteClient: client ?? _client(),
     ),

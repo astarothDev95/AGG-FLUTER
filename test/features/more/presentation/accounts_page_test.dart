@@ -24,7 +24,6 @@ MoreRemoteClient _client({bool withAccounts = true}) => MoreRemoteClient(
 Future<void> _pump(WidgetTester tester, MoreRemoteClient client) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
       remoteClient: client,
     ),

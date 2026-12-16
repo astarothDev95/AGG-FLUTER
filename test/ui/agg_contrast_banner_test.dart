@@ -38,7 +38,6 @@ FakeRemoteClient _homeRemoteClient() {
 Future<void> _pumpSignedIn(WidgetTester tester) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: FakeAuthRepository(session: testSession),
       remoteClient: _homeRemoteClient(),
     ),
@@ -138,7 +137,10 @@ void main() {
     testWidgets('se oculta en la app con sesión y en la rama de configuración',
         (tester) async {
       await tester.pumpWidget(
-        AggApp(movementRepository: FakeMovementRepository()),
+        AggApp(
+          authRepository: FakeAuthRepository(session: testSession),
+          remoteClient: _homeRemoteClient(),
+        ),
       );
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));

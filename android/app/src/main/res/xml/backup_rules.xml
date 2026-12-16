@@ -2,17 +2,19 @@
 <!--
   Reglas de copia de seguridad para Android 11 (API 30) y anteriores.
 
-  La pantalla de registro promete que los movimientos se guardan «solo en este
-  dispositivo», así que Android no debe incluirlos en la copia de seguridad en
-  la nube ni en la transferencia directa entre dispositivos, que en estas
-  versiones usan este mismo mecanismo.
+  Los datos de negocio viven solo en Supabase (S13), pero la app guarda estado
+  de autenticación en dos archivos dentro de los datos privados de la app:
 
-  shared_preferences guarda los movimientos en
-  shared_prefs/FlutterSharedPreferences.xml dentro de los datos privados de la
-  app. La copia de seguridad trabaja por archivo, no por clave, así que se
-  excluye ese archivo completo: en esta etapa solo contiene los movimientos
-  (clave agg_movements_v1) y nada más que deba respaldarse.
+  * shared_prefs/FlutterSharedPreferences.xml: lo usa supabase_flutter para
+    guardar su verificador PKCE.
+  * shared_prefs/FlutterSecureStorage.xml: lo usa flutter_secure_storage para
+    guardar el token de sesión de Supabase.
+
+  La copia de seguridad trabaja por archivo, así que se excluyen ambos
+  archivos para que Android no los copie a la nube ni los transfiera a otro
+  dispositivo (en estas versiones la transferencia usa este mismo mecanismo).
 -->
 <full-backup-content>
     <exclude domain="sharedpref" path="FlutterSharedPreferences.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorage.xml" />
 </full-backup-content>

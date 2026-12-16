@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import '../features/auth/doubles/auth_doubles.dart';
+import '../features/home/doubles/home_doubles.dart';
 
 void main() {
   group('AggTheme', () {
@@ -113,7 +114,10 @@ void main() {
     testWidgets('ambas ramas de la app aplican el tema AGG',
         (tester) async {
       await tester.pumpWidget(
-        AggApp(movementRepository: FakeMovementRepository()),
+        AggApp(
+          authRepository: FakeAuthRepository(session: testSession),
+          remoteClient: FakeRemoteClient(),
+        ),
       );
       await tester.pumpAndSettle();
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
@@ -208,8 +212,8 @@ void main() {
       addTearDown(viewModel.dispose);
       await tester.pumpWidget(
         AggApp(
-          movementRepository: FakeMovementRepository(),
           authRepository: auth,
+          remoteClient: FakeRemoteClient(),
         ),
       );
       await tester.pumpAndSettle();

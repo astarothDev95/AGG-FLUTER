@@ -12,11 +12,9 @@ import 'features/budgets/presentation/pages/budget_page.dart';
 import 'features/history/presentation/pages/history_page.dart';
 import 'features/home/presentation/pages/home_page.dart';
 import 'features/home/presentation/view_models/home_view_model.dart';
-import 'features/movements/presentation/pages/movements_page.dart';
 import 'features/more/presentation/pages/accounts_page.dart';
 import 'features/more/presentation/pages/categories_page.dart';
 import 'features/more/presentation/pages/monthly_summary_page.dart';
-import 'features/movements/presentation/pages/register_movement_page.dart';
 import 'features/shell/presentation/agg_shell.dart';
 import 'features/shell/presentation/pages/more_page.dart';
 import 'features/transactions/presentation/pages/transaction_form_page.dart';
@@ -32,23 +30,12 @@ abstract final class AppRouter {
   /// Ruta de espera mientras se confirma la sesión guardada.
   static const String restoringLocation = '/cargando';
 
-  static GoRouter build({required AuthViewModel? auth}) {
+  static GoRouter build({required AuthViewModel auth}) {
     final historyRefresh = ValueNotifier<int>(0);
     return GoRouter(
       refreshListenable: auth,
-      redirect: auth == null ? null : (context, state) => _redirect(auth, state),
-      routes: auth == null
-          ? <RouteBase>[
-              GoRoute(
-                path: '/',
-                builder: (context, state) => const MovementsPage(),
-              ),
-              GoRoute(
-                path: '/registrar',
-                builder: (context, state) => const RegisterMovementPage(),
-              ),
-            ]
-          : <RouteBase>[
+      redirect: (context, state) => _redirect(auth, state),
+      routes: <RouteBase>[
               GoRoute(
                 path: '/',
                 redirect: (context, state) => '/inicio',
@@ -145,7 +132,7 @@ abstract final class AppRouter {
               ),
               GoRoute(
                 path: '/movimientos',
-                builder: (context, state) => const MovementsPage(),
+                redirect: (context, state) => '/historial',
               ),
               GoRoute(
                 path: '/transaccion/:id',

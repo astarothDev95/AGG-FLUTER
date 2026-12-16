@@ -17,7 +17,6 @@ Future<void> _pumpSignedIn(
 ) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: auth,
       remoteClient: FakeRemoteClient(),
     ),
@@ -31,7 +30,6 @@ Future<void> _pumpSignedOut(
 ) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: auth,
       remoteClient: FakeRemoteClient(),
     ),

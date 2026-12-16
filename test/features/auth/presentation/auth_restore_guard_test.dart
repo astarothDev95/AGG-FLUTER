@@ -15,6 +15,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../home/doubles/home_doubles.dart';
 import '../doubles/auth_doubles.dart';
 
 const Key _retryButton = Key('auth_retry_button');
@@ -126,8 +127,8 @@ class _PendingRestoreAuthRepository extends FakeAuthRepository {
 Future<void> _pumpApp(WidgetTester tester, AuthRepository auth) async {
   await tester.pumpWidget(
     AggApp(
-      movementRepository: FakeMovementRepository(),
       authRepository: auth,
+      remoteClient: FakeRemoteClient(),
     ),
   );
   await tester.pump();
@@ -144,7 +145,7 @@ void main() {
     expect(find.text('Restaurando sesión…'), findsOneWidget);
     expect(find.byType(SignInPage), findsNothing);
     expect(find.text('Inicio'), findsNothing);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
 
     // El usuario pide una ruta protegida mientras la restauración sigue pendiente.
     GoRouter.of(tester.element(find.byType(Scaffold))).go('/movimientos');
@@ -152,15 +153,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Restaurando sesión…'), findsOneWidget);
-    expect(find.text('Movimientos'), findsNothing);
-    expect(find.text('Todavía no registraste movimientos.'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
+    expect(find.text('Todavía no hay transacciones.'), findsNothing);
 
     // La sesión guardada resulta válida: se muestra el destino pedido.
     auth.restoreCompleter.complete(testSession);
     await tester.pump();
     await tester.pumpAndSettle();
 
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsOneWidget);
     expect(find.text('Restaurando sesión…'), findsNothing);
     expect(find.byType(SignInPage), findsNothing);
   });
@@ -174,7 +175,7 @@ void main() {
     GoRouter.of(tester.element(find.byType(Scaffold))).go('/movimientos');
     await tester.pump();
 
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
 
     auth.restoreCompleter.complete(null);
     await tester.pump();
@@ -182,7 +183,7 @@ void main() {
 
     expect(find.byType(SignInPage), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsOneWidget);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
   });
 
   testWidgets(
@@ -207,7 +208,7 @@ void main() {
 
     expect(find.text('Restaurando sesión…'), findsOneWidget);
     expect(find.text('Inicio'), findsNothing);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
     expect(refreshCalls, 1);
 
     GoRouter.of(tester.element(find.byType(Scaffold))).go('/movimientos');
@@ -215,8 +216,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('Restaurando sesión…'), findsOneWidget);
-    expect(find.text('Movimientos'), findsNothing);
-    expect(find.text('Todavía no registraste movimientos.'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
+    expect(find.text('Todavía no hay transacciones.'), findsNothing);
 
     refreshResponse.complete(
       _jsonResponse(
@@ -229,7 +230,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(refreshCalls, 1);
-    expect(find.text('Movimientos'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsOneWidget);
     expect(find.text('Restaurando sesión…'), findsNothing);
     expect(client.auth.currentSession?.isExpired, isFalse);
   });
@@ -260,7 +261,7 @@ void main() {
     expect(find.byType(SignInPage), findsOneWidget);
     expect(find.text('Iniciar sesión'), findsOneWidget);
     expect(find.text('Inicio'), findsNothing);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
   });
 
   testWidgets(
@@ -277,7 +278,7 @@ void main() {
 
     expect(find.byType(SignInPage), findsOneWidget);
     expect(find.text('Inicio'), findsNothing);
-    expect(find.text('Movimientos'), findsNothing);
+    expect(find.widgetWithText(AppBar, 'Historial'), findsNothing);
     expect(find.text(RemoteFailure.unreachableMessage), findsOneWidget);
     expect(find.byKey(_retryButton), findsOneWidget);
     expect(auth.session, testSession);
