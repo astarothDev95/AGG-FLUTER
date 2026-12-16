@@ -166,7 +166,10 @@ La etapa local fue reemplazada; el almacén local de movimientos ya no existe. L
   umbral y esas pantallas (`2bae9d4`, `dca45dc`, `0bd4e97`, `30befd0`). Donde el original no tiene
   rama ancha hay adaptaciones: Categorías y Cuentas quedan centradas con ancho máximo de 720 dp
   (`30befd0`), Historial con ancho máximo de 720 dp y el formulario de transacción con ancho
-  máximo de 560 dp (`d4ecec8`). El diseño adaptable quedó fuera del primer relevamiento y se
+  máximo de 560 dp (`d4ecec8`). La comprobación manual en el Galaxy S25 Ultra en horizontal
+  confirmó el riel, los dos paneles de Inicio, Presupuesto y Más (lista-detalle) y las columnas
+  centradas de Historial y el formulario; el resto de pantallas y tamaños quedan sin verificar
+  (sección 9.3). El diseño adaptable quedó fuera del primer relevamiento y se
   agregó después del pedido del humano (punto abierto y L8 de `odd/tasks/agg-parity.md`); el
   nombre de la aplicación se ajustó a «AGG» (`510472d`).
 
@@ -308,7 +311,7 @@ local de datos de negocio.
 | F4 | Autenticación real, servicio remoto, entidades maestras, sesión protegida, presupuestos, meta de ahorro y retiro de la persistencia local de negocio | **Entregada** — commits `1ac1e3b`, `deef745`, `c5c2e45`, `be876ce`, `5c3beb2`, `87ed253`, `e11409d`, `49e7e97`, `0b64172`, `b79185d`, `58433f2`, `cfa380b`, `e2765da`, `6b7af08`, `7c4692a`; servicio: Supabase |
 | F5 | Respaldo: exclusión de los archivos de autenticación de la copia en la nube y de la transferencia entre dispositivos | **Entregada** — reglas de respaldo por versión de Android actualizadas en `7c4692a` (sección 5.1); prueba de política actualizada |
 | F6 | Paridad funcional con la app original y adaptaciones de rúbrica (`odd/tasks/agg-parity.md`) | **Entregada** — migración `2916204`, dominio `e0c7049`, commits de paridad hasta `7c4692a`; verificación final en la sección 9.3 |
-| F7 | Diseño adaptable y nombre de la app (`odd/tasks/agg-parity.md` S18, S19, T13–T19) | **Implementada, no verificada en dispositivo** — commits `510472d` (rótulo «AGG»), `2bae9d4` (umbral 600 dp y riel de navegación), `dca45dc` (Home de dos paneles), `0bd4e97` (Presupuesto de dos paneles), `30befd0` (Más lista-detalle y Resumen mensual en dos columnas; Categorías y Cuentas con ancho máximo 720 dp), `d4ecec8` (Historial 720 dp y formulario 560 dp); `flutter analyze` «No issues found!» y `flutter test` 534 aprobadas; falta la comprobación manual en el teléfono en horizontal y en tablet (T19 pendiente) |
+| F7 | Diseño adaptable y nombre de la app (`odd/tasks/agg-parity.md` S18, S19, T13–T19) | **Implementada, verificada parcialmente en dispositivo** — commits `510472d` (rótulo «AGG»), `2bae9d4` (umbral 600 dp y riel de navegación), `dca45dc` (Home de dos paneles), `0bd4e97` (Presupuesto de dos paneles), `30befd0` (Más lista-detalle y Resumen mensual en dos columnas; Categorías y Cuentas con ancho máximo 720 dp), `d4ecec8` (Historial 720 dp y formulario 560 dp); `flutter analyze` «No issues found!» y `flutter test` 534 aprobadas; comprobación manual en el teléfono físico en horizontal registrada en la sección 9.3 (riel, dos paneles de Inicio, Presupuesto y Más lista-detalle, columnas centradas de Historial y formulario); quedan pendientes la tablet y los puntos no verificados de T19/9.3 |
 
 ## 9. Verificación de la etapa local (histórica)
 
@@ -398,6 +401,19 @@ en `test/android/launcher_label_test.dart` (`510472d`). Un defecto real de desbo
 leyenda de Home ancha, detectado por la suite completa, se corrigió antes de confirmar `dca45dc`
 con una prueba de regresión (nombres largos e importes grandes).
 
+Comprobación manual del diseño adaptable en el teléfono físico (Galaxy S25 Ultra, APK instalado
+compilado desde `d4ecec8`), por USB: en vertical no hay cambios y se mantiene la barra inferior;
+en horizontal aparece el riel de navegación a la izquierda («+» arriba y las cuatro secciones),
+Inicio muestra dos paneles (balance e ingresos/gastos a la izquierda, gráfico por categoría y
+«Resumen del mes» a la derecha, cada uno con desplazamiento), Presupuesto muestra dos paneles
+(presupuesto mensual a la izquierda con 90 % de progreso, meta de ahorro a la derecha), Más
+muestra lista-detalle (menú a la izquierda y «Resumen mensual» en el panel de detalle con selector
+de mes, balance, ingresos y gastos), Historial queda en columna centrada y el formulario de
+transacción queda en columna centrada con los mosaicos de categorías rápidas en una fila. La
+evidencia visual son capturas para Inicio, Más y el formulario; para Presupuesto e Historial la
+evidencia es el árbol de elementos en pantalla. El ajuste de rotación del teléfono se restauró
+después a vertical con rotación automática desactivada.
+
 **No verificado (registrado tal cual):**
 
 - Aislamiento real entre dos usuarios contra el proyecto Supabase real: solo se probó la sonda en
@@ -413,13 +429,15 @@ con una prueba de regresión (nombres largos e importes grandes).
   cubierto con pruebas (`58433f2`).
 - Los datos locales de la app anterior no se migraron a Supabase.
 - No hay prueba de interfaz contra el servicio real en CI (las pruebas usan dobles).
-- El diseño adaptable (riel de navegación, Home y Presupuesto en dos paneles, Más lista-detalle,
-  Resumen mensual en dos columnas, anchos máximos de Historial, formulario, Categorías y Cuentas)
-  no se ha visto en el teléfono físico en horizontal ni en una tablet; no hay prueba de rotación
-  en dispositivo real.
-- La corrección del desbordamiento en la leyenda de Home ancha solo se verificó con pruebas de
-  widget; los diseños de dos paneles se comprobaron solo con pruebas de widget con dobles de
-  prueba.
+- El diseño adaptable sigue sin verificar en una tablet o en otro tamaño de pantalla distinto del
+  Galaxy S25 Ultra; en el teléfono físico en horizontal no se verificaron el tema claro, Categorías
+  y Cuentas como páginas anchas independientes en el dispositivo, la ruta independiente de Resumen
+  mensual ancha en el dispositivo, el uso del teclado en horizontal en el dispositivo ni el
+  Presupuesto de dos paneles con las filas de «Por categoría» visibles (quedaban por debajo del
+  pliegue).
+- La corrección del desbordamiento en la leyenda de Home ancha sigue verificada solo con pruebas de
+  widget (nombres largos e importes grandes); los diseños de dos paneles y las columnas centradas
+  se comprobaron a mano en el teléfono físico en horizontal (párrafo anterior).
 
 ## 10. Riesgos y puntos abiertos (estado actual)
 
