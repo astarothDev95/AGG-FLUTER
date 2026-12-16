@@ -160,6 +160,15 @@ La etapa local fue reemplazada; el almacén local de movimientos ya no existe. L
 - **Voseo en todos los textos:** el original mezcla voseo y tuteo; la app Flutter usa voseo.
 - **Mensaje de notificación:** no se copia el defecto del original que imprime el mes como nombre
   de presupuesto; la notificación usa «mensual» o el nombre de la categoría.
+- **Diseño adaptable (S18, rúbrica):** el original usa un umbral de 600 dp (su clase de ancho
+  Compact) y, a partir de ahí, riel de navegación y pantallas de dos paneles (Home, Presupuesto,
+  Más como lista-detalle 40/60 y Resumen mensual en dos columnas). La app Flutter reproduce ese
+  umbral y esas pantallas (`2bae9d4`, `dca45dc`, `0bd4e97`, `30befd0`). Donde el original no tiene
+  rama ancha hay adaptaciones: Categorías y Cuentas quedan centradas con ancho máximo de 720 dp
+  (`30befd0`), Historial con ancho máximo de 720 dp y el formulario de transacción con ancho
+  máximo de 560 dp (`d4ecec8`). El diseño adaptable quedó fuera del primer relevamiento y se
+  agregó después del pedido del humano (punto abierto y L8 de `odd/tasks/agg-parity.md`); el
+  nombre de la aplicación se ajustó a «AGG» (`510472d`).
 
 ## 5. Transición entre etapas: la persistencia local fue retirada
 
@@ -299,6 +308,7 @@ local de datos de negocio.
 | F4 | Autenticación real, servicio remoto, entidades maestras, sesión protegida, presupuestos, meta de ahorro y retiro de la persistencia local de negocio | **Entregada** — commits `1ac1e3b`, `deef745`, `c5c2e45`, `be876ce`, `5c3beb2`, `87ed253`, `e11409d`, `49e7e97`, `0b64172`, `b79185d`, `58433f2`, `cfa380b`, `e2765da`, `6b7af08`, `7c4692a`; servicio: Supabase |
 | F5 | Respaldo: exclusión de los archivos de autenticación de la copia en la nube y de la transferencia entre dispositivos | **Entregada** — reglas de respaldo por versión de Android actualizadas en `7c4692a` (sección 5.1); prueba de política actualizada |
 | F6 | Paridad funcional con la app original y adaptaciones de rúbrica (`odd/tasks/agg-parity.md`) | **Entregada** — migración `2916204`, dominio `e0c7049`, commits de paridad hasta `7c4692a`; verificación final en la sección 9.3 |
+| F7 | Diseño adaptable y nombre de la app (`odd/tasks/agg-parity.md` S18, S19, T13–T19) | **Implementada, no verificada en dispositivo** — commits `510472d` (rótulo «AGG»), `2bae9d4` (umbral 600 dp y riel de navegación), `dca45dc` (Home de dos paneles), `0bd4e97` (Presupuesto de dos paneles), `30befd0` (Más lista-detalle y Resumen mensual en dos columnas; Categorías y Cuentas con ancho máximo 720 dp), `d4ecec8` (Historial 720 dp y formulario 560 dp); `flutter analyze` «No issues found!» y `flutter test` 534 aprobadas; falta la comprobación manual en el teléfono en horizontal y en tablet (T19 pendiente) |
 
 ## 9. Verificación de la etapa local (histórica)
 
@@ -376,6 +386,18 @@ Migración remota:
   con la sonda de 18 aserciones `supabase/tests/parity_probe.sql`, y se aplicó una vez en el
   proyecto real desde el SQL Editor.
 
+Verificación posterior del diseño adaptable (commits `510472d`–`d4ecec8`), resultado observado:
+
+| Comando | Resultado observado |
+| --- | --- |
+| `flutter analyze` | «No issues found!». |
+| `flutter test` | 534 pruebas, todas aprobadas (suite completa). |
+
+Esta actualización documental no repitió esos comandos. La prueba del rótulo del lanzador está
+en `test/android/launcher_label_test.dart` (`510472d`). Un defecto real de desbordamiento en la
+leyenda de Home ancha, detectado por la suite completa, se corrigió antes de confirmar `dca45dc`
+con una prueba de regresión (nombres largos e importes grandes).
+
 **No verificado (registrado tal cual):**
 
 - Aislamiento real entre dos usuarios contra el proyecto Supabase real: solo se probó la sonda en
@@ -391,6 +413,13 @@ Migración remota:
   cubierto con pruebas (`58433f2`).
 - Los datos locales de la app anterior no se migraron a Supabase.
 - No hay prueba de interfaz contra el servicio real en CI (las pruebas usan dobles).
+- El diseño adaptable (riel de navegación, Home y Presupuesto en dos paneles, Más lista-detalle,
+  Resumen mensual en dos columnas, anchos máximos de Historial, formulario, Categorías y Cuentas)
+  no se ha visto en el teléfono físico en horizontal ni en una tablet; no hay prueba de rotación
+  en dispositivo real.
+- La corrección del desbordamiento en la leyenda de Home ancha solo se verificó con pruebas de
+  widget; los diseños de dos paneles se comprobaron solo con pruebas de widget con dobles de
+  prueba.
 
 ## 10. Riesgos y puntos abiertos (estado actual)
 
