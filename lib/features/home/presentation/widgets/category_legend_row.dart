@@ -24,12 +24,9 @@ class CategoryLegendRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final resolved = category;
 
-    return Row(
-      children: [
-        if (resolved != null)
-          HomeCategoryBadge(category: resolved)
-        else
-          Container(
+    final badge = resolved != null
+        ? HomeCategoryBadge(category: resolved)
+        : Container(
             width: 30,
             height: 30,
             alignment: Alignment.center,
@@ -42,38 +39,65 @@ class CategoryLegendRow extends StatelessWidget {
               size: 17,
               color: scheme.onSurfaceVariant,
             ),
-          ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                resolved?.name ?? share.categoryId,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurface,
+          );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite
+            ? (constraints.maxWidth - 30 - 7).clamp(0.0, double.infinity)
+            : double.infinity;
+        final maxAmountWidth = availableWidth.isFinite
+            ? availableWidth * 0.55
+            : double.infinity;
+        return Row(
+          children: [
+            badge,
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    resolved?.name ?? share.categoryId,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                  Text(
+                    '${share.percent}%',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxAmountWidth),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  formatCentsMasked(
+                    share.total.cents,
+                    visible: amountsVisible,
+                  ),
+                  maxLines: 1,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurface,
+                  ),
                 ),
               ),
-              Text(
-                '${share.percent}%',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Text(
-          formatCentsMasked(share.total.cents, visible: amountsVisible),
-          style: theme.textTheme.labelMedium?.copyWith(
-            fontWeight: FontWeight.w500,
-            color: scheme.onSurface,
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 }

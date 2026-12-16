@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../ui/adaptive/agg_breakpoints.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/balance_card.dart';
 import '../widgets/category_spending_card.dart';
+import '../widgets/home_feedback.dart';
 import '../widgets/home_header.dart';
+import '../widgets/home_wide_layout.dart';
 import '../widgets/month_metrics_row.dart';
 import '../widgets/month_summary_card.dart';
 
@@ -43,19 +46,31 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              HomeHeader(
+        child: AggAdaptiveBuilder(
+          builder: (context, size) {
+            if (size == AggWindowSize.wide) {
+              return HomeWideLayout(
+                viewModel: viewModel,
                 greetingName: widget.greetingName,
                 onProfileTap: widget.onProfileTap,
+                onSeeAll: widget.onSeeAll,
+              );
+            }
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HomeHeader(
+                    greetingName: widget.greetingName,
+                    onProfileTap: widget.onProfileTap,
+                  ),
+                  const SizedBox(height: 14),
+                  _HomeBody(viewModel: viewModel, onSeeAll: widget.onSeeAll),
+                ],
               ),
-              const SizedBox(height: 14),
-              _HomeBody(viewModel: viewModel, onSeeAll: widget.onSeeAll),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );
@@ -71,13 +86,10 @@ class _HomeBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (viewModel.isLoading) {
-      return const SizedBox(
-        height: 280,
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const HomeLoading();
     }
     if (viewModel.status == HomeStatus.error) {
-      return _HomeError(
+      return HomeErrorCard(
         message: viewModel.errorMessage ?? HomeViewModel.defaultErrorMessage,
         onRetry: viewModel.load,
       );
@@ -85,10 +97,7 @@ class _HomeBody extends StatelessWidget {
 
     final dashboard = viewModel.dashboard;
     if (dashboard == null) {
-      return const SizedBox(
-        height: 280,
-        child: Center(child: CircularProgressIndicator()),
-      );
+      return const HomeLoading();
     }
     final snapshot = dashboard.snapshot;
     return Column(
@@ -115,43 +124,6 @@ class _HomeBody extends StatelessWidget {
         const SizedBox(height: 14),
         MonthSummaryCard(comparison: dashboard.comparison),
       ],
-    );
-  }
-}
-
-class _HomeError extends StatelessWidget {
-  const _HomeError({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const Key('home_retry_button'),
-            onPressed: onRetry,
-            child: const Text('Reintentar'),
-          ),
-        ],
-      ),
     );
   }
 }
