@@ -4,6 +4,7 @@ import '../../../../ui/agg_theme.dart';
 import '../../domain/models/monthly_summary_page_data.dart';
 import '../values/more_messages.dart';
 import 'month_selector.dart';
+import 'monthly_summary_wide_content.dart';
 import 'summary_balance_card.dart';
 import 'summary_category_share_row.dart';
 import 'summary_insight_card.dart';
@@ -18,6 +19,7 @@ class MonthlySummaryContent extends StatelessWidget {
     required this.canGoNext,
     required this.onPrevious,
     required this.onNext,
+    this.isWideLayout = false,
   });
 
   final MonthlySummaryPageData data;
@@ -25,10 +27,21 @@ class MonthlySummaryContent extends StatelessWidget {
   final bool canGoNext;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final bool isWideLayout;
 
   @override
   Widget build(BuildContext context) {
+    if (isWideLayout) {
+      return MonthlySummaryWideContent(
+        data: data,
+        month: month,
+        canGoNext: canGoNext,
+        onPrevious: onPrevious,
+        onNext: onNext,
+      );
+    }
     return Column(
+      key: const Key('summary_compact_layout'),
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -16,12 +16,14 @@ import '../view_models/accounts_view_model.dart';
 import '../view_models/more_dialog_form_view_model.dart';
 import '../widgets/account_delete_dialog.dart';
 import '../widgets/accounts_content.dart';
+import '../widgets/adaptive_content_width.dart';
 
 /// Pantalla «Cuentas» de la adaptación S14 (S14, S16).
 class AccountsPage extends StatelessWidget {
-  const AccountsPage({super.key, this.refreshListenable});
+  const AccountsPage({super.key, this.refreshListenable, this.embedded = false});
 
   final Listenable? refreshListenable;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -30,15 +32,19 @@ class AccountsPage extends StatelessWidget {
         accounts: context.read<AccountRepository>(),
         createAccount: context.read<CreateTransactionAccountUseCase>(),
       )..load(),
-      child: _AccountsView(refreshListenable: refreshListenable),
+      child: _AccountsView(
+        refreshListenable: refreshListenable,
+        embedded: embedded,
+      ),
     );
   }
 }
 
 class _AccountsView extends StatefulWidget {
-  const _AccountsView({required this.refreshListenable});
+  const _AccountsView({required this.refreshListenable, required this.embedded});
 
   final Listenable? refreshListenable;
+  final bool embedded;
 
   @override
   State<_AccountsView> createState() => _AccountsViewState();
@@ -163,10 +169,13 @@ class _AccountsViewState extends State<_AccountsView> {
       ),
       body: SafeArea(
         top: false,
-        child: AccountsContent(
-          viewModel: viewModel,
-          onAdd: () => unawaited(_openNewAccountDialog()),
-          onDelete: (account) => unawaited(_confirmDelete(account)),
+        child: AdaptiveContentWidth(
+          enabled: !widget.embedded,
+          child: AccountsContent(
+            viewModel: viewModel,
+            onAdd: () => unawaited(_openNewAccountDialog()),
+            onDelete: (account) => unawaited(_confirmDelete(account)),
+          ),
         ),
       ),
     );

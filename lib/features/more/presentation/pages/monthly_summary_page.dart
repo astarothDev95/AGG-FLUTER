@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../ui/adaptive/agg_breakpoints.dart';
 import '../../domain/use_cases/load_monthly_summary_use_case.dart';
 import '../values/more_messages.dart';
 import '../view_models/monthly_summary_view_model.dart';
@@ -12,9 +13,10 @@ import '../widgets/more_loading_view.dart';
 
 /// Pantalla «Resumen mensual» sobre los datos remotos (S11, S16).
 class MonthlySummaryPage extends StatelessWidget {
-  const MonthlySummaryPage({super.key, this.refreshListenable});
+  const MonthlySummaryPage({super.key, this.refreshListenable, this.embedded = false});
 
   final Listenable? refreshListenable;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -22,15 +24,22 @@ class MonthlySummaryPage extends StatelessWidget {
       create: (context) => MonthlySummaryViewModel(
         loadUseCase: context.read<LoadMonthlySummaryUseCase>(),
       )..load(),
-      child: _MonthlySummaryView(refreshListenable: refreshListenable),
+      child: _MonthlySummaryView(
+        refreshListenable: refreshListenable,
+        embedded: embedded,
+      ),
     );
   }
 }
 
 class _MonthlySummaryView extends StatefulWidget {
-  const _MonthlySummaryView({required this.refreshListenable});
+  const _MonthlySummaryView({
+    required this.refreshListenable,
+    required this.embedded,
+  });
 
   final Listenable? refreshListenable;
+  final bool embedded;
 
   @override
   State<_MonthlySummaryView> createState() => _MonthlySummaryViewState();
@@ -110,12 +119,15 @@ class _MonthlySummaryViewState extends State<_MonthlySummaryView> {
     if (data == null) {
       return const MoreLoadingView(indicatorKey: Key('summary_loading'));
     }
-    return MonthlySummaryContent(
-      data: data,
-      month: viewModel.month,
-      canGoNext: viewModel.canGoNext,
-      onPrevious: () => unawaited(viewModel.showPreviousMonth()),
-      onNext: () => unawaited(viewModel.showNextMonth()),
+    return AggAdaptiveBuilder(
+      builder: (context, size) => MonthlySummaryContent(
+        data: data,
+        month: viewModel.month,
+        canGoNext: viewModel.canGoNext,
+        isWideLayout: !widget.embedded && size == AggWindowSize.wide,
+        onPrevious: () => unawaited(viewModel.showPreviousMonth()),
+        onNext: () => unawaited(viewModel.showNextMonth()),
+      ),
     );
   }
 }

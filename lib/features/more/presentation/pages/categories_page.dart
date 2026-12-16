@@ -13,14 +13,16 @@ import '../../../transactions/presentation/widgets/new_category_dialog.dart';
 import '../values/more_messages.dart';
 import '../view_models/categories_view_model.dart';
 import '../view_models/more_dialog_form_view_model.dart';
+import '../widgets/adaptive_content_width.dart';
 import '../widgets/categories_content.dart';
 import '../widgets/category_delete_dialog.dart';
 
 /// Pantalla «Categorías» sobre los datos remotos (S11, S16).
 class CategoriesPage extends StatelessWidget {
-  const CategoriesPage({super.key, this.refreshListenable});
+  const CategoriesPage({super.key, this.refreshListenable, this.embedded = false});
 
   final Listenable? refreshListenable;
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -29,15 +31,19 @@ class CategoriesPage extends StatelessWidget {
         categories: context.read<CategoryRepository>(),
         createCategory: context.read<CreateTransactionCategoryUseCase>(),
       )..load(),
-      child: _CategoriesView(refreshListenable: refreshListenable),
+      child: _CategoriesView(
+        refreshListenable: refreshListenable,
+        embedded: embedded,
+      ),
     );
   }
 }
 
 class _CategoriesView extends StatefulWidget {
-  const _CategoriesView({required this.refreshListenable});
+  const _CategoriesView({required this.refreshListenable, required this.embedded});
 
   final Listenable? refreshListenable;
+  final bool embedded;
 
   @override
   State<_CategoriesView> createState() => _CategoriesViewState();
@@ -156,11 +162,14 @@ class _CategoriesViewState extends State<_CategoriesView> {
       ),
       body: SafeArea(
         top: false,
-        child: CategoriesContent(
-          viewModel: viewModel,
-          onSelectType: viewModel.selectType,
-          onAdd: () => unawaited(_openNewCategoryDialog()),
-          onDelete: (category) => unawaited(_confirmDelete(category)),
+        child: AdaptiveContentWidth(
+          enabled: !widget.embedded,
+          child: CategoriesContent(
+            viewModel: viewModel,
+            onSelectType: viewModel.selectType,
+            onAdd: () => unawaited(_openNewCategoryDialog()),
+            onDelete: (category) => unawaited(_confirmDelete(category)),
+          ),
         ),
       ),
     );

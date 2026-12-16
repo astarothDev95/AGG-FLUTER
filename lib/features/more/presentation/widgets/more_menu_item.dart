@@ -8,12 +8,14 @@ class MoreMenuItem extends StatelessWidget {
     required this.title,
     required this.description,
     required this.onTap,
+    this.selected = false,
   });
 
   final IconData icon;
   final String title;
   final String description;
   final VoidCallback onTap;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +23,9 @@ class MoreMenuItem extends StatelessWidget {
     final scheme = theme.colorScheme;
     return ListTile(
       onTap: onTap,
+      selected: selected,
+      tileColor: selected ? scheme.primaryContainer : null,
+      selectedColor: scheme.onSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       leading: Container(
         width: 42,

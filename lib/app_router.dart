@@ -97,7 +97,9 @@ abstract final class AppRouter {
                     routes: <RouteBase>[
                       GoRoute(
                         path: '/mas',
-                        builder: (context, state) => const MorePage(),
+                        builder: (context, state) => MorePage(
+                          refreshListenable: historyRefresh,
+                        ),
                         routes: <RouteBase>[
                           GoRoute(
                             path: 'resumen',
